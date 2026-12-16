@@ -113,20 +113,88 @@ Current modules:
 
 ## Quick Start
 
-### First-time setup
+### Clone and install locally
+
+The project requires Python 3.12 or newer, Git, and a Python build with Tkinter.
+Clone it and run the project-local setup script; no global Python package
+installation is needed.
+
+Windows PowerShell:
+
+```powershell
+git clone https://github.com/DOKOS-TAYOS/DifferentialLab.git
+Set-Location DifferentialLab
+bin\setup.bat
+```
+
+Linux:
+
+```bash
+git clone https://github.com/DOKOS-TAYOS/DifferentialLab.git
+cd DifferentialLab
+chmod +x bin/setup.sh bin/run.sh
+./bin/setup.sh
+```
+
+The setup script creates `.venv`, installs the app and copies `.env.example` to
+`.env` if needed. On Linux it checks Tkinter and may offer to install the
+system package through `sudo`; install Python 3.12, `python3-venv`, and Tkinter
+with your distribution's package manager first if you prefer to manage system
+packages yourself. The separate `install.sh`/`install.bat` helpers also clone
+the project and may create launchers or shortcuts; the commands above make the
+clone and setup steps explicit.
+
+### Run the application
 
 Windows:
+
+```bat
+bin\run.bat --dev
+```
+
+Linux:
+
+```bash
+./bin/run.sh --dev
+```
+
+`--dev` keeps startup errors visible in the terminal. Close the app window or
+press `Ctrl+C` in that terminal to stop it. The Linux/macOS default
+`./bin/run.sh` mode runs in the background; use `--dev` for a foreground first
+run. For an existing clone, rerun `bin\setup.bat` on Windows or
+`./bin/setup.sh` on Linux, then launch it again.
+
+### First numerical solve
+
+In **Solve Equation**, select the predefined **Exponential Growth / Decay**
+problem. It implements `f' = kf`; keep `k = 0.5` and the initial value
+`f(0) = 1`, then set the domain to `[0, 2]` and solve. The exact solution is
+`f(x) = exp(0.5 x)`, so the value at `x = 2` should be close to
+`exp(1) = 2.71828`. This gives a simple reference for checking the numerical
+result and the exported CSV.
+
+### Microsoft Store edition
+
+This README describes the source repository and its Python installation. The
+Microsoft Store edition is a separate distribution; these clone and setup
+commands do not install or update it. Use the Store to manage that edition.
+
+### Optional installer scripts
+
+The installer helpers clone the repository and prepare it for first use:
 
 ```bat
 install.bat
 ```
 
-Linux/macOS:
-
 ```bash
 chmod +x install.sh
 ./install.sh
 ```
+
+They may offer to install missing system packages; decline that prompt unless
+you want the script to use the operating system package manager. On Linux, the
+helper also attempts to create application-menu and Desktop launchers.
 
 ### Existing clone
 
