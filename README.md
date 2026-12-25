@@ -106,7 +106,7 @@ Current modules:
 
 ## Requirements
 
-- Python `>=3.12`
+- Python `>=3.12` (3.14 recommended for new environments)
 - Windows 10/11, macOS, or Linux
 - Tkinter available in the Python runtime
 - A virtual environment named `.venv` is the expected local setup
@@ -115,7 +115,7 @@ Current modules:
 
 ### Clone and install locally
 
-The project requires Python 3.12 or newer, Git, and a Python build with Tkinter.
+The project requires Python 3.12 or newer, Git, and a Python build with Tkinter. For new environments, prefer a maintained Python 3.14 interpreter; keep an existing supported environment until the new one is verified.
 Clone it and run the project-local setup script; no global Python package
 installation is needed.
 
@@ -138,7 +138,7 @@ chmod +x bin/setup.sh bin/run.sh
 
 The setup script creates `.venv`, installs the app and copies `.env.example` to
 `.env` if needed. On Linux it checks Tkinter and may offer to install the
-system package through `sudo`; install Python 3.12, `python3-venv`, and Tkinter
+system package through `sudo`; install Python 3.12 or newer, its matching virtual-environment support, and Tkinter
 with your distribution's package manager first if you prefer to manage system
 packages yourself. The separate `install.sh`/`install.bat` helpers also clone
 the project and may create launchers or shortcuts; the commands above make the
