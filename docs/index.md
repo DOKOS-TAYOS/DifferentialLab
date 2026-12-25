@@ -51,6 +51,7 @@ workflows. The current repository includes:
 
 getting-started
 user-guide
+catalog-validation
 complex-problems
 configuration
 faq

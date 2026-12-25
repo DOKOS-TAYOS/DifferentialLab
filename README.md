@@ -59,7 +59,7 @@ vector 2D PDEs, function transforms, and specialized scientific simulation workf
 
 ## Core Features
 
-- Predefined equation catalog in `src/config/equations/*.yaml`
+- Predefined equation catalog in `src/config/equations/*.yaml`; [preset validation and model references](docs/catalog-validation.md)
 - Safe expression parsing with AST validation
 - Unified `f[...]` notation (`f[0]`, `f[1]`, `f[i,k]`)
 - Interactive result dialogs with derivative/component selection and dynamic redraw; compact controls and mathematical plot labels

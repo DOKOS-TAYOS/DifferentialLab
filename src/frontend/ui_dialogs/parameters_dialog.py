@@ -44,7 +44,7 @@ from utils import DifferentialLabError, get_logger
 logger = get_logger(__name__)
 
 _MAX_PDE_GRID = 1000
-_DEFAULT_VECTOR_PDE_GRID = 100
+_DEFAULT_2D_PDE_GRID = 100
 _STACKED_LAYOUT_BREAKPOINT = 900
 _LAYOUT_DEBOUNCE_MS = 60
 
@@ -157,9 +157,7 @@ def _default_pde_grid_points(equation_type: str) -> int:
     """Return the interactive default grid size for a PDE equation type."""
     if equation_type == "pde_3d":
         return 25
-    if equation_type == "vector_pde":
-        return _DEFAULT_VECTOR_PDE_GRID
-    return 1000
+    return _DEFAULT_2D_PDE_GRID
 
 
 def _format_solver_exception(exc: BaseException) -> BackgroundTaskFailure:

@@ -42,7 +42,7 @@ The current catalog has 125 entries:
 | PDE 3D | 4 |
 | Vector PDE | 1 |
 
-The catalog files live in `src/config/equations/`.
+The catalog files live in `src/config/equations/`. See [catalog preset validation](catalog-validation.md) for numerical checks and model references. Scalar and vector 2D PDEs start at 100 points per axis; scalar 3D PDEs start at 25. Increase resolution after verifying a coarse solution.
 
 Predefined PDEs may seed the standard rectangular boundary controls with catalog
 defaults. These are initial editable values only; unspecified faces remain

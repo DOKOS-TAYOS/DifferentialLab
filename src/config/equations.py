@@ -360,13 +360,13 @@ def bessel_ode(x: float, y: np.ndarray, n: float = 0.0, **kwargs: Any) -> np.nda
     return dydt
 
 
-def stationary_schrodinger_ho(x: float, y: np.ndarray, E: float = 1.5, **kwargs: Any) -> np.ndarray:
-    """y'' + (E - x²)y = 0 — 1D Schrödinger in harmonic well (ℏ=m=ω=1).
+def stationary_schrodinger_ho(x: float, y: np.ndarray, E: float = 1.0, **kwargs: Any) -> np.ndarray:
+    """Dimensionless harmonic well: y'' + (E - x²)y = 0; E = 2E_physical.
 
     Args:
         x: Position.
         y: State vector ``[ψ, ψ']`` (wave function).
-        E: Energy eigenvalue.
+        E: Scaled energy eigenvalue (twice the energy in oscillator units).
         **kwargs: Ignored.
 
     Returns:
@@ -926,8 +926,8 @@ def selkov_glycolysis(
     """
     xx, yy = y[0], y[1]
     dydt = np.empty(2)
-    dydt[0] = -xx + yy + xx**2 * yy
-    dydt[1] = a - yy - xx**2 * yy
+    dydt[0] = -xx + a * yy + xx**2 * yy
+    dydt[1] = b - a * yy - xx**2 * yy
     return dydt
 
 
@@ -1501,7 +1501,7 @@ def dadras_attractor(
 
 
 def sprott_s(x: float, y: np.ndarray, **kwargs: Any) -> np.ndarray:
-    """Sprott S system: chaotic 3D."""
+    """Sprott B system (historical function name retained): chaotic 3D."""
     dydt = np.empty(3)
     dydt[0] = y[1] * y[2]
     dydt[1] = y[0] - y[1]
@@ -1602,11 +1602,11 @@ def oregonator(
     eps: float = 0.01,
     **kwargs: Any,
 ) -> np.ndarray:
-    """Oregonator: Belousov-Zhabotinsky reaction.
+    """Reduced Oregonator with a passive tracking variable.
 
     Args:
         x: Independent variable (time).
-        y: State vector ``[u, v, w]`` (concentrations).
+        y: State vector ``[u, v, w]`` (u and v concentrations, w tracks u).
         q: Parameter q.
         f: Parameter f.
         eps: Parameter eps.
@@ -1664,7 +1664,7 @@ def wilson_cowan(
     I_i: float = 0.0,
     **kwargs: Any,
 ) -> np.ndarray:
-    """Wilson-Cowan: excitatory-inhibitory neural populations.
+    """Wilson-Cowan-type excitatory-inhibitory potential rate model.
 
     Args:
         x: Independent variable (time).
@@ -1697,7 +1697,7 @@ def goodwin_oscillator(
 ) -> np.ndarray:
     """Goodwin oscillator: gene regulation."""
     dydt = np.empty(3)
-    dydt[0] = 1 / (1 + y[2] ** n) - b * y[0]
+    dydt[0] = k / (1 + y[2] ** n) - b * y[0]
     dydt[1] = y[0] - b * y[1]
     dydt[2] = y[1] - b * y[2]
     return dydt
@@ -1706,9 +1706,9 @@ def goodwin_oscillator(
 def t_system(
     x: float,
     y: np.ndarray,
-    a: float = 2.0,
-    b: float = 0.5,
-    c: float = 1.0,
+    a: float = 2.1,
+    b: float = 0.6,
+    c: float = 30.0,
     **kwargs: Any,
 ) -> np.ndarray:
     """T system: chaotic 3D.
@@ -1752,10 +1752,10 @@ def arneodo(
     y: np.ndarray,
     a: float = -5.5,
     b: float = 3.5,
-    c: float = -1.0,
+    c: float = 1.0,
     **kwargs: Any,
 ) -> np.ndarray:
-    """Arneodo system: chaotic.
+    """Arneodo-Coullet-Tresser system with cubic restoring term.
 
     Args:
         x: Independent variable.
@@ -1771,38 +1771,35 @@ def arneodo(
     dydt = np.empty(3)
     dydt[0] = y[1]
     dydt[1] = y[2]
-    dydt[2] = -a * y[0] - b * y[1] - c * y[2] + y[0] ** 2
+    dydt[2] = -a * y[0] - b * y[1] - c * y[2] - y[0] ** 3
     return dydt
 
 
 def bouali_attractor(
     x: float,
     y: np.ndarray,
-    a: float = 0.3,
+    a: float = 4.0,
     s: float = 1.0,
+    b: float = 1.0,
+    c: float = 1.5,
+    alpha: float = 0.3,
+    beta: float = 0.05,
     **kwargs: Any,
 ) -> np.ndarray:
-    """Bouali attractor: chaotic.
+    """Bouali system with six coefficients (documented chaotic formulation).
 
-    Args:
-        x: Independent variable.
-        y: State vector ``[x, y, z]``.
-        a: Parameter a.
-        s: Parameter s.
-        **kwargs: Ignored.
-
-    Returns:
-        dy/dx as 1-D numpy array.
+    The state is (x, y, z); alpha couples z into x, beta damps z,
+    and a, b, c, s are the remaining model coefficients.
     """
     dydt = np.empty(3)
-    dydt[0] = y[0] * (1 - y[1] ** 2) - a * y[2]
-    dydt[1] = s * y[2]
-    dydt[2] = -y[1] + y[0] * y[1] * y[2]
+    dydt[0] = y[0] * (a - y[1]) + alpha * y[2]
+    dydt[1] = -y[1] * (b - y[0] ** 2)
+    dydt[2] = -y[0] * (c - s * y[2]) - beta * y[2]
     return dydt
 
 
 def nose_hoover(x: float, y: np.ndarray, **kwargs: Any) -> np.ndarray:
-    """Nose-Hoover: thermostat (Hamiltonian-like).
+    """Nosé-Hoover unit harmonic oscillator with thermostat friction ζ.
 
     Args:
         x: Independent variable.
@@ -1814,15 +1811,15 @@ def nose_hoover(x: float, y: np.ndarray, **kwargs: Any) -> np.ndarray:
     """
     dydt = np.empty(3)
     dydt[0] = y[1]
-    dydt[1] = y[2] * y[0] - y[1]
-    dydt[2] = 1 - y[0] ** 2
+    dydt[1] = -y[0] - y[2] * y[1]
+    dydt[2] = y[1] ** 2 - 1
     return dydt
 
 
 def dee_attractor(
     x: float, y: np.ndarray, a: float = 1.0, b: float = 0.1, **kwargs: Any
 ) -> np.ndarray:
-    """Dee attractor: chaotic.
+    """Quadratic coupled oscillator; historical function name retained.
 
     Args:
         x: Independent variable.
@@ -1844,71 +1841,47 @@ def dee_attractor(
 def four_wing(
     x: float,
     y: np.ndarray,
-    a: float = 4.0,
-    b: float = 6.0,
-    c: float = 10.0,
+    a: float = 0.2,
+    b: float = 0.01,
+    c: float = -0.4,
     **kwargs: Any,
 ) -> np.ndarray:
-    """Four-wing attractor.
-
-    Args:
-        x: Independent variable.
-        y: State vector ``[x, y, z]``.
-        a: Parameter a.
-        b: Parameter b.
-        c: Parameter c.
-        **kwargs: Ignored.
-
-    Returns:
-        dy/dx as 1-D numpy array.
-    """
+    """Three-dimensional four-wing system in the documented reduced form."""
     dydt = np.empty(3)
-    dydt[0] = a * y[0] - y[1] * y[2]
-    dydt[1] = -b * y[1] + y[0] * y[2]
-    dydt[2] = -c * y[2] + y[0] * y[1]
+    dydt[0] = a * y[0] + y[1] * y[2]
+    dydt[1] = b * y[0] + c * y[1] - y[0] * y[2]
+    dydt[2] = -y[2] - y[0] * y[1]
     return dydt
 
 
 def genesi_attractor(
     x: float,
     y: np.ndarray,
-    a: float = 0.44,
-    b: float = 1.1,
-    c: float = 1.0,
+    a: float = 1.2,
+    b: float = 2.92,
+    c: float = 6.0,
     **kwargs: Any,
 ) -> np.ndarray:
-    """Genesiş attractor: chaotic.
-
-    Args:
-        x: Independent variable.
-        y: State vector ``[x, y, z]``.
-        a: Parameter a.
-        b: Parameter b.
-        c: Parameter c.
-        **kwargs: Ignored.
-
-    Returns:
-        dy/dx as 1-D numpy array.
-    """
+    """Genesio-Tesi system; legacy function identifier retained."""
     dydt = np.empty(3)
-    dydt[0] = -y[1]
-    dydt[1] = y[0] + a * y[2]
-    dydt[2] = b + y[2] * (y[0] - c)
+    dydt[0] = y[1]
+    dydt[1] = y[2]
+    dydt[2] = -c * y[0] - b * y[1] - a * y[2] + y[0] ** 2
     return dydt
 
 
 def qi_chaos(
     x: float,
     y: np.ndarray,
-    a: float = 14.0,
-    b: float = 5.0,
-    c: float = 1.0,
+    a: float = 35.0,
+    b: float = 8.0 / 3.0,
+    c: float = 80.0,
     **kwargs: Any,
 ) -> np.ndarray:
     """Qi system: chaotic."""
     dydt = np.empty(3)
     dydt[0] = a * (y[1] - y[0]) + y[1] * y[2]
-    dydt[1] = c * y[0] + y[1] - y[0] * y[2]
+    dydt[1] = c * y[0] - y[1] - y[0] * y[2]
     dydt[2] = y[0] * y[1] - b * y[2]
     return dydt
 
@@ -1922,7 +1895,7 @@ def wang_sun_chaos(
     d: float = 5.0,
     **kwargs: Any,
 ) -> np.ndarray:
-    """Wang-Sun chaotic system.
+    """Quadratic Lorenz-type system; historical function name retained.
 
     Args:
         x: Independent variable.
@@ -2001,7 +1974,7 @@ def holling_tanner(
     m: float = 0.2,
     **kwargs: Any,
 ) -> np.ndarray:
-    """Holling-Tanner: predator-prey with prey-dependent growth.
+    """Rosenzweig-MacArthur (Holling II); historical function name retained.
 
     Args:
         x: Independent variable (time).

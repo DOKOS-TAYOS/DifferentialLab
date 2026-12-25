@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Default scalar 2D PDE grids now start at 100 × 100; retain manual refinement.
+- Correct Arneodo, Bouali, Four-Wing, Genesio–Tesi, Qi, Nosé–Hoover and Sel'kov
+  model definitions and restore the Goodwin production parameter. Use documented
+  Rössler hyperchaos and T-system initial data; improve special-function and
+  square/harmonic-well presets. Previous coefficients for corrected models are
+  not interchangeable.
+- Clarify mislabeled or simplified models without changing valid vector fields;
+  add catalog validation notes, references and analytical regression tests.
+
 ### Changed
 
 - Compact standard and advanced result controls and workflow headers, align button
