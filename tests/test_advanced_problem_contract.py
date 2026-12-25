@@ -8,6 +8,7 @@ import sys
 import textwrap
 from collections.abc import Callable
 from dataclasses import dataclass, fields, is_dataclass
+from functools import partial
 from pathlib import Path
 
 import numpy as np
@@ -39,9 +40,10 @@ class _SmokeCase:
     solve: Callable[[], object]
 
 
-def _solve_membrane() -> object:
-    """Return a small stable linear membrane solve."""
-    return solve_membrane_2d(
+def _membrane_task() -> Callable[[], object]:
+    """Create the same small stable membrane task used in the dialog."""
+    return partial(
+        solve_membrane_2d,
         u0=build_initial_displacement(
             nx=8,
             ny=8,
@@ -65,7 +67,8 @@ def _solve_membrane() -> object:
 _SMOKE_CASES: tuple[_SmokeCase, ...] = (
     _SmokeCase(
         "coupled_oscillators",
-        lambda: solve_coupled_oscillators(
+        partial(
+            solve_coupled_oscillators,
             n_oscillators=3,
             masses=1.0,
             k_coupling=1.0,
@@ -73,10 +76,11 @@ _SMOKE_CASES: tuple[_SmokeCase, ...] = (
             n_points=8,
         ),
     ),
-    _SmokeCase("membrane_2d", _solve_membrane),
+    _SmokeCase("membrane_2d", _membrane_task()),
     _SmokeCase(
         "nonlinear_waves",
-        lambda: solve_nonlinear_waves(
+        partial(
+            solve_nonlinear_waves,
             model_type="nlse",
             x_min=-5.0,
             x_max=5.0,
@@ -95,7 +99,8 @@ _SMOKE_CASES: tuple[_SmokeCase, ...] = (
     ),
     _SmokeCase(
         "schrodinger_td",
-        lambda: solve_schrodinger_td(
+        partial(
+            solve_schrodinger_td,
             dimension=1,
             x_min=-5.0,
             x_max=5.0,
@@ -115,11 +120,12 @@ _SMOKE_CASES: tuple[_SmokeCase, ...] = (
     ),
     _SmokeCase(
         "antenna_radiation",
-        lambda: solve_antenna_radiation(n_theta=16, n_phi=20),
+        partial(solve_antenna_radiation, n_theta=16, n_phi=20),
     ),
     _SmokeCase(
         "aerodynamics_2d",
-        lambda: solve_aerodynamics_2d(
+        partial(
+            solve_aerodynamics_2d,
             approximation="stokes",
             nx=24,
             ny=16,
@@ -139,7 +145,8 @@ _SMOKE_CASES: tuple[_SmokeCase, ...] = (
     ),
     _SmokeCase(
         "aerodynamics_3d",
-        lambda: solve_aerodynamics_3d(
+        partial(
+            solve_aerodynamics_3d,
             approximation="stokes",
             nx=8,
             ny=8,
@@ -160,7 +167,8 @@ _SMOKE_CASES: tuple[_SmokeCase, ...] = (
     ),
     _SmokeCase(
         "pipe_flow",
-        lambda: solve_pipe_flow(
+        partial(
+            solve_pipe_flow,
             model_type="steady",
             length=10.0,
             nx=24,
@@ -178,7 +186,8 @@ _SMOKE_CASES: tuple[_SmokeCase, ...] = (
     ),
     _SmokeCase(
         "gravitational_n_body",
-        lambda: solve_n_body(
+        partial(
+            solve_n_body,
             masses=figure_eight_state().masses,
             positions=figure_eight_state().positions,
             velocities=figure_eight_state().velocities,
@@ -188,7 +197,7 @@ _SMOKE_CASES: tuple[_SmokeCase, ...] = (
     ),
     _SmokeCase(
         "fput_experiment",
-        lambda: solve_fput(n_particles=4, t_end=0.1, dt=0.01, sample_every=2),
+        partial(solve_fput, n_particles=4, t_end=0.1, dt=0.01, sample_every=2),
     ),
 )
 
@@ -297,3 +306,50 @@ def test_registered_plugin_representative_solve_returns_finite_structured_output
 
     assert is_dataclass(result)
     _assert_finite_arrays(result)
+
+
+@pytest.mark.parametrize("case", _SMOKE_CASES, ids=lambda item: item.problem_id)
+def test_registered_plugin_result_round_trip_in_spawned_child(case: _SmokeCase) -> None:
+    """Check all ten production advanced solvers return transferable results."""
+    from frontend.ui_dialogs.background_task import _ProcessTask
+
+    worker = _ProcessTask(case.solve)
+    try:
+        worker.start()
+        worker.process.join(timeout=30)
+        assert not worker.is_alive()
+        status, result = worker.read_result()
+        assert status == "success", result
+        assert is_dataclass(result)
+        _assert_finite_arrays(result)
+    finally:
+        worker.stop_and_close()
+
+
+def test_fput_scaling_result_round_trip_in_spawned_child() -> None:
+    from complex_problems.fput_experiment.solver import solve_fput_recurrence_scaling
+    from frontend.ui_dialogs.background_task import _ProcessTask
+
+    values = [0.1, 0.2, 0.3]
+    worker = _ProcessTask(
+        partial(
+            solve_fput_recurrence_scaling,
+            sweep_variable="alpha",
+            parameter_values=values,
+            n_particles=4,
+            t_end=0.1,
+            dt=0.01,
+            sample_every=2,
+        )
+    )
+    try:
+        worker.start()
+        worker.process.join(timeout=30)
+        assert not worker.is_alive()
+        status, result = worker.read_result()
+        assert status == "success", result
+        np.testing.assert_array_equal(result.parameter_values, values)
+        # A short run may not exhibit recurrence; missing times are intentional.
+        assert np.isfinite(result.max_relative_hamiltonian_drift).all()
+    finally:
+        worker.stop_and_close()

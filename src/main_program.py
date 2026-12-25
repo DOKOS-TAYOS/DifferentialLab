@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import multiprocessing
 import sys
 import tkinter as tk
 from pathlib import Path
@@ -70,6 +71,9 @@ def main() -> None:
     Sets up the application environment, checks for updates, and starts
     the Tkinter main loop with the main menu window.
     """
+    # Must run before GUI initialization (including PyInstaller spawned children).
+    multiprocessing.freeze_support()
+
     from config import APP_VERSION, get_output_dir, initialize_and_validate_config
     from utils import get_logger
 

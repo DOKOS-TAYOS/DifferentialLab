@@ -500,7 +500,13 @@ def test_on_solve_delegates_to_shared_background_runner() -> None:
     assert "on_complete" not in kwargs
     assert callable(kwargs["task"])
     assert callable(kwargs["on_success"])
-    assert all(cell.cell_contents is not dialog for cell in kwargs["task"].__closure__ or ())
+    import pickle
+
+    # The task passed to spawn is serializable and contains no Tk dialog.
+    restored = pickle.loads(pickle.dumps(kwargs["task"]))
+    assert restored.func is kwargs["task"].func
+    assert restored.keywords.keys() == kwargs["task"].keywords.keys()
+    assert restored.keywords["equation_name"] == dialog.equation_name
     assert dialog.win.destroy_calls == 1
 
 
