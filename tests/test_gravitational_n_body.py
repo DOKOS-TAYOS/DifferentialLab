@@ -16,7 +16,9 @@ from complex_problems.gravitational_n_body.model import (
     validate_n_body_state,
 )
 from complex_problems.gravitational_n_body.result_dialog import (
+    create_diagnostics_figure,
     create_orbit_animation_figure,
+    create_phase_space_figure,
     orbit_animation_payload,
     selected_pair_distance,
 )
@@ -232,3 +234,47 @@ def test_custom_state_parser_uses_configured_gravity_and_softening() -> None:
         parse_n_body_state_text(
             *common, n_bodies=2, dimension=2, gravitational_constant=2.5, epsilon=-0.1
         )
+
+
+def test_diagnostics_separate_scales_and_preserve_momentum_and_phase_data() -> None:
+    import matplotlib.pyplot as plt
+
+    result = solve_n_body(
+        masses=[1.0, 1.0],
+        positions=[[-0.5, 0.0, 0.0], [0.5, 0.0, 0.0]],
+        velocities=[[0.0, -0.5, 0.0], [0.0, 0.5, 0.0]],
+        t_max=0.2,
+        n_points=24,
+    )
+    fig = create_diagnostics_figure(result)
+    phase = create_phase_space_figure(result, 0)
+    try:
+        assert len(fig.axes) == 5
+        for axis, values, symbol in (
+            (fig.axes[0], result.linear_momentum, "P"),
+            (fig.axes[1], result.angular_momentum, "L"),
+        ):
+            legend = axis.get_legend()
+            assert legend is not None
+            assert [text.get_text() for text in legend.get_texts()] == [
+                f"${symbol}_{{{coord}}}$" for coord in "xyz"
+            ]
+            for index, line in enumerate(axis.lines):
+                np.testing.assert_array_equal(line.get_ydata(), values[:, index])
+        expected = (
+            result.center_of_mass[0]
+            + (result.t - result.t[0])[:, None] * result.center_of_mass_velocity
+        )
+        np.testing.assert_array_equal(
+            fig.axes[2].lines[0].get_ydata(),
+            np.linalg.norm(result.center_of_mass - expected, axis=1),
+        )
+        np.testing.assert_array_equal(fig.axes[3].lines[0].get_ydata(), result.moment_of_inertia)
+        np.testing.assert_array_equal(fig.axes[4].lines[0].get_ydata(), result.virial_ratio)
+        assert all(len(axis.lines) == 1 for axis in fig.axes[2:])
+        assert len(phase.axes) == 4
+        fig.canvas.draw()
+        phase.canvas.draw()
+    finally:
+        plt.close(fig)
+        plt.close(phase)

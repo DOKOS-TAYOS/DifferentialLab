@@ -250,11 +250,11 @@ class AdvancedResultShell:
         setup_arrow_enter_navigation([[self.close_button]])
 
 
-class AdvancedViewControls(ttk.LabelFrame):
+class AdvancedViewControls(ttk.Frame):
     """Responsive container for indivisible label/control groups."""
 
     def __init__(self, parent: ttk.Frame) -> None:
-        super().__init__(parent, text="View controls", padding=(8, 4))
+        super().__init__(parent, padding=(6, 3))
         self._groups: list[tuple[ttk.Frame, int]] = []
         self._layout_after_id: str | None = None
         self.bind("<Configure>", self._schedule_layout)
@@ -296,9 +296,9 @@ class AdvancedViewControls(ttk.LabelFrame):
 
 
 def make_view_controls(parent: ttk.Frame) -> AdvancedViewControls:
-    """Create a responsive, consistently labelled Advanced control container."""
+    """Create a responsive, compact Advanced control container."""
     controls = AdvancedViewControls(parent)
-    controls.pack(fill=tk.X, padx=4, pady=4)
+    controls.pack(fill=tk.X, padx=4, pady=2)
     return controls
 
 

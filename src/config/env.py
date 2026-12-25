@@ -1,5 +1,6 @@
 """Environment variable loading, schema definition, and validation."""
 
+import math
 import os
 from pathlib import Path
 from typing import Any, Type, Union
@@ -135,8 +136,8 @@ ENV_SCHEMA: list[dict[str, Any]] = [
     },
     {
         "key": "PLOT_FIGSIZE_HEIGHT",
-        "default": 6,
-        "cast_type": int,
+        "default": 6.6,
+        "cast_type": float,
         "min": 1,
         "description": "Height of generated plots in inches.",
     },
@@ -264,6 +265,8 @@ ENV_SCHEMA: list[dict[str, Any]] = [
         "key": "PLOT_COLORBAR_SHRINK",
         "default": 0.6,
         "cast_type": float,
+        "min": 0.01,
+        "max": 1.0,
         "description": "Shrink factor for the colorbar (0\u20131).",
     },
     {
@@ -495,6 +498,8 @@ def _validate_env_value(
             return False, default
         min_val = schema_item.get("min")
         max_val = schema_item.get("max")
+        if not math.isfinite(float_value):
+            return False, default
         if min_val is not None and float_value < min_val:
             return False, default
         if max_val is not None and float_value > max_val:

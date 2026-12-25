@@ -66,6 +66,12 @@ class _FakeWidget:
     def add(self, *_args: object, **_kwargs: object) -> None:
         pass
 
+    def bind(self, *_args: object, **_kwargs: object) -> None:
+        pass
+
+    def after(self, *_args: object) -> None:
+        pass
+
 
 class _FakeButton(_FakeWidget):
     def __init__(self, *_args: object, **kwargs: object) -> None:

@@ -84,9 +84,9 @@ def create_orbit_animation_figure(payload: OrbitAnimationPayload) -> Figure:
         axis.set_xlim(lower, upper)
         axis.set_ylim(lower, upper)
         axis.set_zlim(lower, upper)
-        axis.set_xlabel("x")
-        axis.set_ylabel("y")
-        axis.set_zlabel("z")
+        axis.set_xlabel("$x$")
+        axis.set_ylabel("$y$")
+        axis.set_zlabel("$z$")
         trails = [
             axis.plot([], [], [], color=colors[i], alpha=0.65, linewidth=1.2)[0]
             for i in range(len(colors))
@@ -127,8 +127,8 @@ def create_orbit_animation_figure(payload: OrbitAnimationPayload) -> Figure:
         axis.set_aspect("equal", adjustable="box")
         axis.set_xlim(lower, upper)
         axis.set_ylim(lower, upper)
-        axis.set_xlabel("x")
-        axis.set_ylabel("y")
+        axis.set_xlabel("$x$")
+        axis.set_ylabel("$y$")
         axis.grid(True, alpha=0.25)
         trails = [
             axis.plot([], [], color=colors[i], alpha=0.65, linewidth=1.2)[0]
@@ -191,7 +191,7 @@ def create_trajectory_figure(
             axis.plot(*payload.positions[:, body].T, color=color, label=f"Body {body + 1}")
             axis.scatter(*payload.positions[0, body], color=color, marker="o")
             axis.scatter(*payload.positions[-1, body], color=color, marker="x")
-        axis.set_zlabel("z")
+        axis.set_zlabel("$z$")
         axis.set_zlim(lower, upper)
     else:
         fig, axis = plt.subplots()
@@ -207,8 +207,8 @@ def create_trajectory_figure(
         axis.set_aspect("equal", adjustable="box")
     axis.set_xlim(lower, upper)
     axis.set_ylim(lower, upper)
-    axis.set_xlabel("x")
-    axis.set_ylabel("y")
+    axis.set_xlabel("$x$")
+    axis.set_ylabel("$y$")
     axis.set_title(f"Trajectories ({reference_frame} frame; circle=start, ×=end)")
     axis.legend(loc="best", fontsize="small")
     axis.grid(True, alpha=0.25)
@@ -228,8 +228,8 @@ def create_phase_space_figure(result: NBodyResult, body: int) -> Figure:
     velocity = result.velocities[:, body]
     for component in range(dimension):
         axes[component].plot(position[:, component], velocity[:, component])
-        axes[component].set_xlabel(f"{'xyz'[component]}")
-        axes[component].set_ylabel(f"v_{'xyz'[component]}")
+        axes[component].set_xlabel(f"${'xyz'[component]}$")
+        axes[component].set_ylabel(f"$v_{{{'xyz'[component]}}}$")
         axes[component].grid(True, alpha=0.25)
     relative_position = position - result.center_of_mass
     relative_velocity = velocity - result.center_of_mass_velocity
@@ -241,8 +241,8 @@ def create_phase_space_figure(result: NBodyResult, body: int) -> Figure:
         where=radius > 0.0,
     )
     axes[-1].plot(radius, radial_velocity)
-    axes[-1].set_xlabel("r from COM")
-    axes[-1].set_ylabel("v_r")
+    axes[-1].set_xlabel("$r$ from COM")
+    axes[-1].set_ylabel("$v_r$")
     axes[-1].grid(True, alpha=0.25)
     fig.suptitle(f"Phase space — body {body + 1}")
     fig.tight_layout()
@@ -254,9 +254,9 @@ def create_energy_figure(result: NBodyResult) -> Figure:
     import matplotlib.pyplot as plt
 
     fig, (energy_axis, error_axis) = plt.subplots(2, 1, sharex=True)
-    energy_axis.plot(result.t, result.kinetic_energy, label="K")
-    energy_axis.plot(result.t, result.potential_energy, label="U")
-    energy_axis.plot(result.t, result.total_energy, label="E")
+    energy_axis.plot(result.t, result.kinetic_energy, label="$K$")
+    energy_axis.plot(result.t, result.potential_energy, label="$U$")
+    energy_axis.plot(result.t, result.total_energy, label="$E$")
     energy_axis.set_ylabel("Energy")
     energy_axis.legend()
     energy_axis.grid(True, alpha=0.25)
@@ -267,10 +267,48 @@ def create_energy_figure(result: NBodyResult) -> Figure:
         else max(float(np.max(np.abs(result.total_energy))), 1.0)
     )
     error_axis.plot(result.t, (result.total_energy - result.total_energy[0]) / scale)
-    error_axis.set_xlabel("time")
-    error_axis.set_ylabel("relative ΔE")
+    error_axis.set_xlabel("$t$")
+    error_axis.set_ylabel(r"Relative $\Delta E$")
     error_axis.grid(True, alpha=0.25)
     fig.tight_layout()
+    return fig
+
+
+def create_diagnostics_figure(result: NBodyResult) -> Figure:
+    """Display conserved quantities without sharing scales between unlike magnitudes."""
+    import matplotlib.pyplot as plt
+
+    fig = plt.figure(figsize=(12, 7), layout="constrained")
+    grid = fig.add_gridspec(2, 6)
+    linear = fig.add_subplot(grid[0, :3])
+    angular = fig.add_subplot(grid[0, 3:])
+    deviation = fig.add_subplot(grid[1, :2])
+    inertia = fig.add_subplot(grid[1, 2:4])
+    virial = fig.add_subplot(grid[1, 4:])
+
+    for axis, values, symbol, title in (
+        (linear, result.linear_momentum, "P", "Linear momentum"),
+        (angular, result.angular_momentum, "L", "Angular momentum"),
+    ):
+        for index in range(values.shape[1]):
+            axis.plot(result.t, values[:, index], label=f"${symbol}_{{{'xyz'[index]}}}$")
+        axis.set_title(title)
+        axis.legend(loc="best", fontsize="small", ncols=min(3, values.shape[1]))
+    expected = (
+        result.center_of_mass[0]
+        + (result.t - result.t[0])[:, None] * result.center_of_mass_velocity
+    )
+    deviation.plot(result.t, np.linalg.norm(result.center_of_mass - expected, axis=1))
+    deviation.set_title("COM deviation")
+    deviation.set_ylabel(r"$|\Delta\mathbf{r}_{\mathrm{COM}}|$")
+    inertia.plot(result.t, result.moment_of_inertia)
+    inertia.set_title("Moment of inertia")
+    inertia.set_ylabel(r"$I_{\mathrm{COM}}$")
+    virial.plot(result.t, result.virial_ratio)
+    virial.set_title(r"Virial ratio $2K/|U|$")
+    for axis in (linear, angular, deviation, inertia, virial):
+        axis.grid(True, alpha=0.25)
+        axis.set_xlabel("$t$")
     return fig
 
 
@@ -304,13 +342,11 @@ class GravitationalNBodyResultDialog:
 
     def _build_ui(self) -> None:
         labels = {
-            "max_relative_total_energy_drift": "Maximum relative total-energy drift",
-            "max_linear_momentum_drift": "Maximum linear-momentum drift",
-            "max_angular_momentum_drift": "Maximum angular-momentum drift",
-            "max_com_displacement_from_uniform_motion": (
-                "Maximum COM displacement from uniform motion"
-            ),
-            "minimum_pair_separation": "Minimum pair separation",
+            "max_relative_total_energy_drift": "Max. relative energy drift",
+            "max_linear_momentum_drift": "Max. linear momentum drift",
+            "max_angular_momentum_drift": "Max. angular momentum drift",
+            "max_com_displacement_from_uniform_motion": ("Max. COM deviation from uniform motion"),
+            "minimum_pair_separation": "Min. pair separation",
         }
         summary = format_result_summary(
             tuple(
@@ -452,31 +488,7 @@ class GravitationalNBodyResultDialog:
         self._replace(frame, create_energy_figure(self._result), "_energy_canvas")
 
     def _build_diagnostics_tab(self, tab: ttk.Frame) -> None:
-        import matplotlib.pyplot as plt
-
-        fig, axes = plt.subplots(2, 2, figsize=(10, 7))
-        axes = axes.ravel()
-        axes[0].plot(self._result.t, self._result.linear_momentum)
-        axes[0].set_title("Linear momentum")
-        axes[1].plot(self._result.t, self._result.angular_momentum)
-        axes[1].set_title("Angular momentum")
-        expected = (
-            self._result.center_of_mass[0]
-            + (self._result.t - self._result.t[0])[:, None] * self._result.center_of_mass_velocity
-        )
-        axes[2].plot(
-            self._result.t,
-            np.linalg.norm(self._result.center_of_mass - expected, axis=1),
-            label="COM deviation",
-        )
-        axes[2].plot(self._result.t, self._result.moment_of_inertia, label="I_COM")
-        axes[2].legend()
-        axes[3].plot(self._result.t, self._result.virial_ratio)
-        axes[3].set_title("Virial ratio 2K/|U|")
-        for axis in axes:
-            axis.grid(True, alpha=0.25)
-            axis.set_xlabel("time")
-        fig.tight_layout()
+        fig = create_diagnostics_figure(self._result)
         frame = ttk.Frame(tab)
         frame.pack(fill=tk.BOTH, expand=True)
         self._replace(frame, fig, "_diagnostics_canvas")

@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Compact standard and advanced result controls and workflow headers, align button
+  geometry, and show up to six visible series per row.
+- Increase the default figure height by 10%, improve surface and polar layouts,
+  and format mathematical plot labels without an external TeX installation.
+- Separate N-body center-of-mass deviation and moment of inertia diagnostics;
+  label momentum components without changing the solved data.
+
 ## [1.0.1] - 2026-09-25
 
 ### Changed

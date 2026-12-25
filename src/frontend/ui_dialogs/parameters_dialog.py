@@ -338,7 +338,6 @@ class ParametersDialog:
         title_row = ttk.Frame(header)
         title_row.pack(fill=tk.X)
         ttk.Label(title_row, text="Configure equation", style="Title.TLabel").pack(side=tk.LEFT)
-        ttk.Label(title_row, text="Step 2 of 3", style="Small.TLabel").pack(side=tk.RIGHT)
         ttk.Label(header, text=self.equation_name, style="Subtitle.TLabel").pack(
             anchor=tk.W, pady=(pad, 2)
         )

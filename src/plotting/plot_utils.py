@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 if TYPE_CHECKING:
     import numpy as np
@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 
 from config import get_env_from_schema
 from plotting.animation_metadata import attach_animation_metadata
+from plotting.math_labels import format_math_label
 from utils import get_logger
 
 logger = get_logger(__name__)
@@ -70,7 +71,7 @@ def _new_figure() -> tuple[Any, Any]:
 
     _apply_plot_style()
     width: int = get_env_from_schema("PLOT_FIGSIZE_WIDTH")
-    height: int = get_env_from_schema("PLOT_FIGSIZE_HEIGHT")
+    height: float = get_env_from_schema("PLOT_FIGSIZE_HEIGHT")
     dpi: int = get_env_from_schema("DPI")
     return plt.subplots(figsize=(width, height), dpi=dpi)
 
@@ -95,9 +96,9 @@ def _finalize_plot(
     axis_style: str = get_env_from_schema("FONT_AXIS_STYLE")
 
     if get_env_from_schema("PLOT_SHOW_TITLE") and title:
-        ax.set_title(title)
-    ax.set_xlabel(xlabel, fontstyle=axis_style)
-    ax.set_ylabel(ylabel, fontstyle=axis_style)
+        ax.set_title(format_math_label(title))
+    ax.set_xlabel(format_math_label(xlabel), fontstyle=axis_style)
+    ax.set_ylabel(format_math_label(ylabel), fontstyle=axis_style)
     if get_env_from_schema("PLOT_SHOW_GRID"):
         grid_alpha: float = get_env_from_schema("PLOT_GRID_ALPHA")
         ax.grid(True, alpha=grid_alpha)
@@ -116,7 +117,7 @@ def _new_3d_figure() -> tuple[Any, Any]:
 
     _apply_plot_style()
     width: int = get_env_from_schema("PLOT_FIGSIZE_WIDTH")
-    height: int = get_env_from_schema("PLOT_FIGSIZE_HEIGHT")
+    height: float = get_env_from_schema("PLOT_FIGSIZE_HEIGHT")
     dpi: int = get_env_from_schema("DPI")
     fig = plt.figure(figsize=(width, height), dpi=dpi)
     ax = fig.add_subplot(111, projection="3d")
@@ -135,10 +136,10 @@ def _finalize_3d_plot(
     """Apply title, axis labels, and optional legend for 3D plots."""
     axis_style: str = get_env_from_schema("FONT_AXIS_STYLE")
     if get_env_from_schema("PLOT_SHOW_TITLE") and title:
-        ax.set_title(title)
-    ax.set_xlabel(xlabel, fontstyle=axis_style)
-    ax.set_ylabel(ylabel, fontstyle=axis_style)
-    ax.set_zlabel(zlabel, fontstyle=axis_style)
+        ax.set_title(format_math_label(title))
+    ax.set_xlabel(format_math_label(xlabel), fontstyle=axis_style)
+    ax.set_ylabel(format_math_label(ylabel), fontstyle=axis_style)
+    ax.set_zlabel(format_math_label(zlabel), fontstyle=axis_style)
     if legend:
         ax.legend()
 
@@ -166,7 +167,7 @@ def _set_component_ticks(
         ]
 
     ax.set_xticks(tick_indices)
-    ax.set_xticklabels([labels[index] for index in tick_indices])
+    ax.set_xticklabels([format_math_label(labels[index]) for index in tick_indices])
 
 
 def create_solution_plot(
@@ -226,7 +227,7 @@ def create_solution_plot(
             color=color,
             linewidth=line_width,
             linestyle=line_style,
-            label=labels[deriv_idx],
+            label=format_math_label(labels[deriv_idx]),
         )
 
     if show_markers:
@@ -324,7 +325,7 @@ def create_energy_per_mode_plot(
                 color=colors[idx],
                 linewidth=line_width,
                 linestyle=line_style,
-                label=lbl,
+                label=format_math_label(lbl),
             )
 
     _finalize_plot(ax, title, xlabel, "Energy", legend=True)
@@ -497,9 +498,13 @@ def create_surface_plot(
         alpha=surface_alpha,
         edgecolor="none",
     )
-    fig.colorbar(surf, ax=ax, shrink=colorbar_shrink)
+    fig.set_layout_engine("constrained")
+    # Anchor the colorbar to the square projection, not the full rectangular canvas.
+    ax.set_anchor((0.42, 0.5))
+    cax = ax.inset_axes((1.27, (1 - colorbar_shrink) / 2, 0.045, colorbar_shrink))
+    fig.colorbar(surf, cax=cax)
     _finalize_3d_plot(ax, title, xlabel, ylabel, zlabel)
-    fig.tight_layout()
+    ax.set_box_aspect((4, 4, 3), zoom=1.08)
     return fig
 
 
@@ -567,7 +572,7 @@ def create_polar_contour_plot(
 
     _apply_plot_style()
     width: int = get_env_from_schema("PLOT_FIGSIZE_WIDTH")
-    height: int = get_env_from_schema("PLOT_FIGSIZE_HEIGHT")
+    height: float = get_env_from_schema("PLOT_FIGSIZE_HEIGHT")
     dpi: int = get_env_from_schema("DPI")
     sampled = resample_scalar_to_polar(
         x,
@@ -577,7 +582,9 @@ def create_polar_contour_plot(
         radial_points=radial_points,
         angular_points=angular_points,
     )
-    fig, ax = plt.subplots(figsize=(width, height), dpi=dpi, subplot_kw={"projection": "polar"})
+    fig, ax = plt.subplots(
+        figsize=(width, height), dpi=dpi, subplot_kw={"projection": "polar"}, layout="constrained"
+    )
     angle_grid, radius_grid = np.meshgrid(sampled.angle, sampled.radius, indexing="ij")
     mesh = ax.pcolormesh(
         angle_grid,
@@ -586,12 +593,32 @@ def create_polar_contour_plot(
         cmap=get_env_from_schema("PLOT_SURFACE_CMAP"),
         shading="auto",
     )
-    fig.colorbar(mesh, ax=ax, shrink=get_env_from_schema("PLOT_COLORBAR_SHRINK"))
+    from matplotlib.projections.polar import PolarAxes
+    from matplotlib.ticker import FuncFormatter, MaxNLocator
+    from matplotlib.transforms import ScaledTranslation
+
+    ax = cast(PolarAxes, ax)
+    # Matplotlib angular ticks are displayed in degrees; the sampled angles remain radians.
+    ax.set_anchor((0.46, 0.5))
+    ax.set_rlabel_position(225)
+    ax.yaxis.set_major_locator(MaxNLocator(nbins=4))
+    ax.yaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{value:g}" if value else ""))
+    ax.tick_params(axis="x", pad=6)
+    shrink: float = get_env_from_schema("PLOT_COLORBAR_SHRINK")
+    # A physical gap keeps the colorbar clear of angular labels even on narrow canvases.
+    cax = ax.inset_axes(
+        (1.0, (1 - shrink) / 2, 0.045, shrink),
+        transform=ax.transAxes + ScaledTranslation(0.48, 0, fig.dpi_scale_trans),
+    )
+    fig.colorbar(mesh, cax=cax)
     if get_env_from_schema("PLOT_SHOW_TITLE") and title:
-        ax.set_title(title)
-    ax.set_xlabel("azimuth θ (rad)")
-    ax.set_ylabel("radius r")
-    fig.tight_layout()
+        fig.suptitle(
+            format_math_label(title),
+            fontsize=get_env_from_schema("FONT_TITLE_SIZE"),
+            fontweight=get_env_from_schema("FONT_TITLE_WEIGHT"),
+            wrap=True,
+        )
+    fig.supxlabel(r"Azimuth $\theta$ (degrees) · radius $r$")
     return fig
 
 
@@ -711,7 +738,7 @@ def create_vector_animation_plot(
 
     _apply_plot_style()
     width: int = get_env_from_schema("PLOT_FIGSIZE_WIDTH")
-    height: int = get_env_from_schema("PLOT_FIGSIZE_HEIGHT")
+    height: float = get_env_from_schema("PLOT_FIGSIZE_HEIGHT")
     dpi: int = get_env_from_schema("DPI")
 
     fig = plt.figure(figsize=(width, height), dpi=dpi)
@@ -767,8 +794,8 @@ def create_vector_animation_plot(
     if get_env_from_schema("PLOT_SHOW_TITLE") and title:
         ax_main.set_title(title)
     axis_style: str = get_env_from_schema("FONT_AXIS_STYLE")
-    ax_main.set_xlabel("Component index i", fontstyle=axis_style)
-    ax_main.set_ylabel("f_i(x)", fontstyle=axis_style)
+    ax_main.set_xlabel(format_math_label("Component index i"), fontstyle=axis_style)
+    ax_main.set_ylabel(format_math_label("f_i(x)"), fontstyle=axis_style)
     if get_env_from_schema("PLOT_SHOW_GRID"):
         grid_alpha: float = get_env_from_schema("PLOT_GRID_ALPHA")
         ax_main.grid(True, alpha=grid_alpha)
