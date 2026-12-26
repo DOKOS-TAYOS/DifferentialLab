@@ -28,6 +28,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Separate N-body center-of-mass deviation and moment of inertia diagnostics;
   label momentum components without changing the solved data.
 
+### Security
+
+- Align the source build and development tool minimums with the reviewed Store adapter minimums; preserve runtime dependencies and Python support.
+
 ## [1.0.1] - 2026-09-25
 
 ### Changed
