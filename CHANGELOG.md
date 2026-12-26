@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-26
+
+### Fixed
+
 - Default scalar 2D PDE grids now start at 100 × 100; retain manual refinement.
 - Correct Arneodo, Bouali, Four-Wing, Genesio–Tesi, Qi, Nosé–Hoover and Sel'kov
   model definitions and restore the Goodwin production parameter. Use documented
@@ -15,6 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   not interchangeable.
 - Clarify mislabeled or simplified models without changing valid vector fields;
   add catalog validation notes, references and analytical regression tests.
+- Preserve the selected N-body dimension when applying curated planar presets;
+  pad positions and velocities with zero z components in 3D.
 
 ### Changed
 
@@ -27,10 +33,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and format mathematical plot labels without an external TeX installation.
 - Separate N-body center-of-mass deviation and moment of inertia diagnostics;
   label momentum components without changing the solved data.
+- Extend CI to Python 3.14 and 3.15 and Windows 3.14 package smoke checks;
+  retain Python 3.12+ and use the actual Python interpreter for type checking.
 
 ### Security
 
 - Align the source build and development tool minimums with the reviewed Store adapter minimums; preserve runtime dependencies and Python support.
+- Audit source dependencies across maintained Python configurations and clarify
+  that third-party and native components retain their applicable license terms.
 
 ## [1.0.1] - 2026-09-25
 
