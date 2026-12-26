@@ -1,6 +1,6 @@
 ### Third-Party Licenses for DifferentialLab
 
-DifferentialLab is distributed under the **MIT** license (see `license.md` in the project root).
+DifferentialLab's publisher-authored source code is distributed under the **MIT** license (see `license.md` in the project root).
 
 This document lists the third-party libraries used and their licenses, to facilitate compliance
 with their terms when redistributing DifferentialLab (as source code, installable package, binary,
@@ -8,6 +8,16 @@ or installer).
 
 > Note: This list is based on the dependencies declared in `pyproject.toml`. If you add or
 > remove dependencies, update this file.
+
+
+This source dependency list is not a complete binary inventory. Third-party
+components remain under their own licenses. For a redistributed executable or
+installer, identify actual transitive and native components (including bundled
+CPython, Tcl/Tk, fonts, image codecs, numerical libraries and compiler runtimes)
+and preserve their applicable license texts, notices, and any required source
+or other redistribution materials. See the [Microsoft Store distribution hub](https://github.com/DOKOS-TAYOS/Microsoft-Store)
+for Store-specific evidence and maintenance. Merely installing dependencies
+from their upstream packages is different from redistributing their bytes.
 
 ---
 
@@ -27,7 +37,8 @@ These libraries are used at application runtime.
 
 ### 2. Standard Library Components
 
-The following standard-library modules are used and require no separate licensing:
+The following standard-library modules are used. CPython and its bundled native
+components retain their applicable upstream licenses and notices:
 
 | Module        | Purpose                     |
 |---------------|-----------------------------|
@@ -43,11 +54,12 @@ The following standard-library modules are used and require no separate licensin
 
 ### 3. Development and Tooling Dependencies (Optional)
 
-These libraries are used only for development and are not distributed with the application.
+These libraries are used for development; actual inclusion in any frozen
+distribution must be verified against its final inventory.
 
 | Library        | Version Range   | License Type |
 |----------------|-----------------|--------------|
-| **pytest**    | `>=8.0,<10.0`   | MIT          |
+| **pytest**    | `>=9.0.3,<10.0`   | MIT          |
 | **pytest-cov**| `>=6.0,<8.0`    | MIT          |
 | **ruff**      | `>=0.9,<1.0`    | MIT          |
 | **pyright**   | `>=1.1,<2.0`    | MIT          |
