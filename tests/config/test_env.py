@@ -29,6 +29,14 @@ class TestGetEnv:
         monkeypatch.setenv("LOG_LEVEL", "DEBUG")
         assert get_env_from_schema("LOG_LEVEL") == "DEBUG"
 
+    def test_fractional_figure_height(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.delenv("PLOT_FIGSIZE_HEIGHT", raising=False)
+        assert get_env_from_schema("PLOT_FIGSIZE_HEIGHT") == 6.6
+        monkeypatch.setenv("PLOT_FIGSIZE_HEIGHT", "7.25")
+        assert get_env("PLOT_FIGSIZE_HEIGHT", 6.6, float) == 7.25
+        monkeypatch.setenv("PLOT_FIGSIZE_HEIGHT", "nan")
+        assert get_env("PLOT_FIGSIZE_HEIGHT", 6.6, float) == 6.6
+
     def test_unknown_key_raises(self) -> None:
         with pytest.raises(KeyError, match="Unknown env key"):
             get_env_from_schema("UNKNOWN_KEY_XYZ")

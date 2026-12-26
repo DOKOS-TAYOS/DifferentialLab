@@ -264,8 +264,8 @@ airy_equation:
   parameters: {}
   function_name: airy_equation
   default_initial_conditions:
-  - 0.355028
-  - -0.258819
+  - 0.3550280538878172
+  - -0.2588194037928068
   default_domain:
   - 0.0
   - 5.0
@@ -275,7 +275,7 @@ hermite_ode:
   formula: f'' - 2xf' + 2nf = 0
   description: "f'' - 2xf' + 2nf = 0
 
-    Hermite polynomials; eigenfunctions of quantum harmonic oscillator."
+    Hermite polynomials; polynomial factors in harmonic oscillator eigenfunctions."
   order: 2
   parameters:
     n:
@@ -283,8 +283,8 @@ hermite_ode:
       description: Quantum number / eigenvalue
   function_name: hermite_ode
   default_initial_conditions:
-  - 1.0
-  - 0.0
+  - 14.0
+  - -16.0
   default_domain:
   - -2.0
   - 2.0
@@ -294,7 +294,7 @@ laguerre_ode:
   formula: xf'' + (1-x)f' + nf = 0
   description: "xf'' + (1-x)f' + nf = 0
 
-    Laguerre polynomials; hydrogen atom radial wave functions."
+    Laguerre polynomials; polynomial factors in hydrogen atom radial wave functions."
   order: 2
   parameters:
     n:
@@ -302,8 +302,8 @@ laguerre_ode:
       description: Parameter (integer for Laguerre polynomials)
   function_name: laguerre_ode
   default_initial_conditions:
-  - 1.0
-  - 0.0
+  - 0.99
+  - -1.0
   default_domain:
   - 0.01
   - 10.0
@@ -313,7 +313,7 @@ bessel_ode:
   formula: f'' + f'/x + (1 - n²/x²)f = 0
   description: "f'' + f'/x + (1 - n²/x²)f = 0
 
-    Radial equation in QM; spherical Bessel, hydrogen."
+    Ordinary (cylindrical) Bessel equation. The default is J₀(x)."
   order: 2
   parameters:
     n:
@@ -321,8 +321,8 @@ bessel_ode:
       description: Order (integer for Bessel J_n)
   function_name: bessel_ode
   default_initial_conditions:
-  - 1.0
-  - 0.0
+  - 0.99750156206604
+  - -0.049937526036242
   default_domain:
   - 0.1
   - 10.0
@@ -332,16 +332,16 @@ stationary_schrodinger_ho:
   formula: f'' + (E - x²)f = 0
   description: "f'' + (E - x²)f = 0
 
-    1D Schrödinger in V(x)=x²/2; ℏ=m=ω=1. f = ψ(x)."
+    Dimensionless oscillator in V(x)=x²/2, ℏ=m=ω=1. E is twice the physical energy; the default E=1 gives the ground-state shape exp(-x²/2) with unit peak."
   order: 2
   parameters:
     E:
-      default: 1.5
-      description: Energy eigenvalue
+      default: 1.0
+      description: Scaled energy (twice physical energy in oscillator units)
   function_name: stationary_schrodinger_ho
   default_initial_conditions:
-  - 1.0
-  - 0.0
+  - 0.011108996538242306
+  - 0.03332698961472692
   default_domain:
   - -3.0
   - 3.0
@@ -351,11 +351,11 @@ stationary_schrodinger_well:
   formula: f'' + (E - V(x))f = 0
   description: "f'' + (E - V(x))f = 0
 
-    Finite square well: V=V₀ for |x|>a, 0 inside."
+    Finite square well: V=V₀ for |x|>a, 0 inside. The default is the even ground-state shape (unit peak)."
   order: 2
   parameters:
     E:
-      default: 2.0
+      default: 1.4072147247701607
       description: Energy
     V0:
       default: 10.0
@@ -365,8 +365,8 @@ stationary_schrodinger_well:
       description: Half-width
   function_name: stationary_schrodinger_well
   default_initial_conditions:
-  - 1.0
-  - 0.0
+  - 0.020003827302197144
+  - 0.05863812516954881
   default_domain:
   - -2.0
   - 2.0
@@ -387,8 +387,8 @@ kummer_ode:
       description: Parameter b
   function_name: kummer_ode
   default_initial_conditions:
-  - 1.0
-  - 0.0
+  - 1.010050167084168
+  - 1.010050167084168
   default_domain:
   - 0.01
   - 5.0
@@ -812,15 +812,15 @@ legendre_ode:
   formula: (1-x²)f'' - 2xf' + n(n+1)f = 0
   description: "(1-x²)f'' - 2xf' + n(n+1)f = 0
 
-    Legendre ODE; solutions are Legendre polynomials for integer n."
+    Legendre ODE; admits Legendre polynomial solutions for nonnegative integer n."
   order: 2
   parameters:
     n:
       default: 2.0
   function_name: legendre_ode
   default_initial_conditions:
-  - 1.0
-  - 0.0
+  - -0.125
+  - -1.5
   default_domain:
   - -0.5
   - 0.5
@@ -854,8 +854,8 @@ emden_fowler:
       default: 5.0
   function_name: emden_fowler
   default_initial_conditions:
-  - 1.0
-  - 0.0
+  - 0.9999833337499884
+  - -0.0033331666736108414
   default_domain:
   - 0.01
   - 5.0

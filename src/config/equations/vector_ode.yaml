@@ -438,7 +438,7 @@ chua_circuit:
 selkov_glycolysis:
   category: Physics
   name: Sel'kov Glycolysis
-  formula: f₀' = -f₀ + f₁ + f₀²f₁, f₁' = a - f₁ - f₀²f₁
+  formula: f₀' = -f₀ + af₁ + f₀²f₁, f₁' = b - af₁ - f₀²f₁
   description: "Sel'kov model: glycolysis oscillations.
 
     Biochemical oscillator."
@@ -447,10 +447,10 @@ selkov_glycolysis:
   parameters:
     a:
       default: 0.05
-      description: Parameter a
+      description: Basal reaction parameter
     b:
       default: 0.5
-      description: Parameter b
+      description: Substrate input rate
   function_name: selkov_glycolysis
   default_initial_conditions:
   - 1.0
@@ -612,11 +612,11 @@ dadras_attractor:
   - 20.0
 sprott_s:
   category: Chaos
-  name: Sprott S
+  name: Sprott B
   vector_components: 3
   order: 1
   formula: f₀' = f₁f₂, f₁' = f₀-f₁, f₂' = 1-f₀f₁
-  description: "Sprott S system: simple chaotic 3D flow with few terms."
+  description: "Sprott B system: simple chaotic 3D flow with few terms."
   parameters: {}
   function_name: sprott_s
   default_initial_conditions:
@@ -722,12 +722,11 @@ seir_epidemic:
   - 50.0
 oregonator:
   category: Physics
-  name: Oregonator (BZ Reaction)
+  name: Reduced Oregonator (BZ Reaction)
   vector_components: 3
   order: 1
-  formula: Belousov-Zhabotinsky oscillating reaction
-  description: "Oregonator: Belousov-Zhabotinsky chemical oscillator; periodic color
-    changes."
+  formula: εu' = u-u²-fv(u-q)/(u+q), v' = u-v, εw' = u-w
+  description: "Two-variable quasi-steady Oregonator reduction for the Belousov-Zhabotinsky reaction. Third variable w is a passive tracker, not the eliminated chemical concentration. Stiff integration methods may be faster."
   parameters:
     q:
       default: 0.0008
@@ -765,12 +764,11 @@ morris_lecar:
   - 200.0
 wilson_cowan:
   category: Physics
-  name: Wilson-Cowan
+  name: Wilson-Cowan-Type Rate Model
   vector_components: 2
   order: 1
   formula: Excitatory-inhibitory neural populations
-  description: "Wilson-Cowan: excitatory and inhibitory neural populations; cortical
-    dynamics."
+  description: "Simplified excitatory-inhibitory input (potential) dynamics with sigmoid-transformed states; not an activity-fraction formulation."
   parameters:
     I_e:
       default: 1.0
@@ -788,11 +786,12 @@ goodwin_oscillator:
   name: Goodwin Oscillator
   vector_components: 3
   order: 1
-  formula: Gene regulation feedback
-  description: "Goodwin: negative feedback in gene regulation; circadian rhythms."
+  formula: x' = k/(1+zⁿ)-bx, y' = x-by, z' = y-bz
+  description: "Goodwin: negative feedback in gene regulation; sustained oscillations depend on parameters."
   parameters:
     k:
       default: 1.0
+      description: Maximum production rate
     b:
       default: 1.0
     n:
@@ -810,23 +809,23 @@ t_system:
   name: T System
   vector_components: 3
   order: 1
-  formula: Chaotic 3D
+  formula: f₀' = a(f₁-f₀), f₁' = (c-a)f₀-af₀f₂, f₂' = f₀f₁-bf₂
   description: "T system: chaotic 3D attractor; similar structure to Lorenz."
   parameters:
     a:
-      default: 2.0
+      default: 2.1
     b:
-      default: 0.5
+      default: 0.6
     c:
-      default: 1.0
+      default: 30.0
   function_name: t_system
   default_initial_conditions:
   - 0.1
-  - 0.1
-  - 0.1
+  - -0.3
+  - 0.2
   default_domain:
   - 0.0
-  - 30.0
+  - 100.0
 finance_chaos:
   category: Chaos
   name: Finance System
@@ -855,35 +854,49 @@ arneodo:
   name: Arneodo System
   vector_components: 3
   order: 1
-  formula: Chaotic 3D
-  description: "Arneodo system: chaotic 3D; third-order ODE in disguise."
+  formula: x' = y; y' = z; z' = -ax - by - cz - x³
+  description: "Arneodo-Coullet-Tresser system with cubic restoring force and damping."
   parameters:
     a:
       default: -5.5
+      description: Linear restoring coefficient
     b:
       default: 3.5
     c:
-      default: -1.0
+      default: 1.0
+      description: Damping coefficient
   function_name: arneodo
   default_initial_conditions:
   - 0.2
-  - 0.0
-  - 0.0
+  - 0.2
+  - -0.75
   default_domain:
   - 0.0
-  - 30.0
+  - 100.0
 bouali_attractor:
   category: Chaos
   name: Bouali Attractor
   vector_components: 3
   order: 1
-  formula: Chaotic 3D
-  description: "Bouali attractor: chaotic 3D with multiscroll structure."
+  formula: x' = x(a-y)+αz; y' = -y(b-x²); z' = -x(c-sz)-βz
+  description: "Six-parameter Bouali system, with coupled quadratic terms."
   parameters:
     a:
-      default: 0.3
+      default: 4.0
+    b:
+      default: 1.0
+    c:
+      default: 1.5
     s:
       default: 1.0
+    alpha:
+      default: 0.3
+      display: α
+      description: Coupling into x
+    beta:
+      default: 0.05
+      display: β
+      description: Linear damping of z
   function_name: bouali_attractor
   default_initial_conditions:
   - 1.0
@@ -894,11 +907,11 @@ bouali_attractor:
   - 50.0
 nose_hoover:
   category: Physics
-  name: Nose-Hoover
+  name: Nosé-Hoover
   vector_components: 3
   order: 1
-  formula: Thermostat (Hamiltonian-like)
-  description: "Nose-Hoover: deterministic thermostat for molecular dynamics; chaotic."
+  formula: q' = p, p' = -q-ζp, ζ' = p²-1
+  description: "Nosé-Hoover unit harmonic oscillator coupled to a deterministic thermostat."
   parameters: {}
   function_name: nose_hoover
   default_initial_conditions:
@@ -909,12 +922,12 @@ nose_hoover:
   - 0.0
   - 50.0
 dee_attractor:
-  category: Chaos
-  name: Dee Attractor
+  category: Mathematics
+  name: Quadratic Coupled Oscillator
   vector_components: 3
   order: 1
-  formula: Chaotic 3D
-  description: "Dee attractor: chaotic 3D system with quadratic nonlinearity."
+  formula: x' = y, y' = -x-az, z' = ay+bx²
+  description: "Coupled oscillator with quadratic drift: (z-ax)' = bx². No claim of a bounded chaotic attractor."
   parameters:
     a:
       default: 1.0
@@ -933,15 +946,15 @@ four_wing:
   name: Four-Wing Attractor
   vector_components: 3
   order: 1
-  formula: Chaotic 3D
-  description: "Four-wing attractor: chaotic 3D with four symmetric wings."
+  formula: x' = ax+yz; y' = bx+cy-xz; z' = -z-xy
+  description: "Reduced three-parameter four-wing system with quadratic cross-coupling."
   parameters:
     a:
-      default: 4.0
+      default: 0.2
     b:
-      default: 6.0
+      default: 0.01
     c:
-      default: 10.0
+      default: -0.4
   function_name: four_wing
   default_initial_conditions:
   - 0.1
@@ -949,26 +962,26 @@ four_wing:
   - 0.1
   default_domain:
   - 0.0
-  - 20.0
+  - 150.0
 genesi_attractor:
   category: Chaos
-  name: Genesiş Attractor
+  name: Genesio-Tesi Attractor
   vector_components: 3
   order: 1
-  formula: Chaotic 3D
-  description: "Genesiş attractor: chaotic 3D; Rössler-like structure."
+  formula: x' = y; y' = z; z' = -cx-by-az+x²
+  description: "Genesio-Tesi chaotic jerk system. Legacy catalog identifier retained."
   parameters:
     a:
-      default: 0.44
+      default: 1.2
     b:
-      default: 1.1
+      default: 2.92
     c:
-      default: 1.0
+      default: 6.0
   function_name: genesi_attractor
   default_initial_conditions:
-  - 0.1
-  - 0.0
-  - 0.0
+  - 0.2
+  - -0.3
+  - 1.0
   default_domain:
   - 0.0
   - 50.0
@@ -977,30 +990,30 @@ qi_chaos:
   name: Qi System
   vector_components: 3
   order: 1
-  formula: Chaotic 3D
+  formula: f₀' = a(f₁-f₀)+f₁f₂, f₁' = cf₀-f₁-f₀f₂, f₂' = f₀f₁-bf₂
   description: "Qi system: chaotic 3D with cross-product nonlinearities."
   parameters:
     a:
-      default: 14.0
+      default: 35.0
     b:
-      default: 5.0
+      default: 2.6666666666666665
     c:
-      default: 1.0
+      default: 80.0
   function_name: qi_chaos
   default_initial_conditions:
-  - 1.0
-  - 1.0
-  - 1.0
+  - 0.1
+  - 0.1
+  - 0.1
   default_domain:
   - 0.0
   - 20.0
 wang_sun_chaos:
-  category: Chaos
-  name: Wang-Sun
+  category: Mathematics
+  name: Quadratic Lorenz-Type System
   vector_components: 3
   order: 1
-  formula: Chaotic 3D
-  description: "Wang-Sun: chaotic 3D system; modified Lorenz-type."
+  formula: x' = a(y-x), y' = xz-y, z' = b-cxy-dz
+  description: "Three-dimensional quadratic Lorenz-type system. This is the legacy vector field, not the published Wang-Sun attractor."
   parameters:
     a:
       default: 10.0
@@ -1070,11 +1083,11 @@ leslie_gower:
   - 50.0
 holling_tanner:
   category: Population
-  name: Holling-Tanner
+  name: Rosenzweig-MacArthur (Holling II)
   vector_components: 2
   order: 1
-  formula: Predator-prey with prey-dependent growth
-  description: "Holling-Tanner: predator-prey with Holling type II and logistic prey."
+  formula: x' = rx(1-x)-axy/(x+b), y' = eaxy/(x+b)-my
+  description: "Rosenzweig-MacArthur predator-prey model with Holling type II and unit prey carrying capacity."
   parameters:
     r:
       default: 1.0
@@ -1098,7 +1111,7 @@ rossler_hyperchaos:
   name: Rössler Hyperchaos (4D)
   vector_components: 4
   order: 1
-  formula: 4D hyperchaotic
+  formula: x' = -y-z; y' = x+ay+w; z' = b+xz; w' = -cz+dw
   description: "Rössler hyperchaos: 4D extension; two positive Lyapunov exponents."
   parameters:
     a:
@@ -1111,10 +1124,10 @@ rossler_hyperchaos:
       default: 0.05
   function_name: rossler_hyperchaos
   default_initial_conditions:
-  - 0.1
+  - -10.0
+  - -6.0
   - 0.0
-  - 0.0
-  - 0.0
+  - 10.0
   default_domain:
   - 0.0
   - 50.0

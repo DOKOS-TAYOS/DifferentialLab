@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import tkinter as tk
+from collections.abc import Callable
 from tkinter import ttk
 
 from config import get_env_from_schema
@@ -12,13 +13,14 @@ from frontend.window_utils import center_window
 class LoadingDialog:
     """Modal progress dialog shown while a background task runs.
 
-    The shared background-task helper does not currently expose safe
-    cancellation or determinate progress, so this dialog deliberately uses an
-    indeterminate progress bar and does not provide a cancel/close action.
+    The calculation runs in a separate process. Both the Cancel button and
+    the window close control request cancellation; wait for child cleanup before
+    releasing the modal grab.
 
     Args:
         parent: Parent window.
         message: Short description of the operation in progress.
+        on_cancel: Request cancellation of the active calculation.
     """
 
     def __init__(
@@ -26,6 +28,7 @@ class LoadingDialog:
         parent: tk.Tk | tk.Toplevel,
         *,
         message: str = "Working...",
+        on_cancel: Callable[[], None],
     ) -> None:
         self.parent = parent
         self.win = tk.Toplevel(parent)
@@ -36,7 +39,7 @@ class LoadingDialog:
         self.win.configure(bg=bg)
         self.win.transient(parent)
         self.win.grab_set()
-        self.win.protocol("WM_DELETE_WINDOW", self._ignore_close)
+        self.win.protocol("WM_DELETE_WINDOW", on_cancel)
 
         pad: int = get_env_from_schema("UI_PADDING")
 
@@ -56,14 +59,15 @@ class LoadingDialog:
             wraplength=wraplength,
         ).pack(fill=tk.X, pady=(0, pad // 2))
 
-        ttk.Label(
+        self._status = ttk.Label(
             main_frame,
-            text="Please wait while DifferentialLab finishes this operation.",
+            text="You can cancel this calculation.",
             style="Small.TLabel",
             anchor=tk.W,
             justify=tk.LEFT,
             wraplength=wraplength,
-        ).pack(fill=tk.X, pady=(0, pad))
+        )
+        self._status.pack(fill=tk.X, pady=(0, pad))
 
         self._progress = ttk.Progressbar(
             main_frame,
@@ -72,6 +76,11 @@ class LoadingDialog:
         )
         self._progress.pack(fill=tk.X, pady=(pad // 2, 0))
         self._progress.start(10)
+
+        self._cancel_button = ttk.Button(
+            main_frame, text="Cancel", command=on_cancel, style="Secondary.TButton"
+        )
+        self._cancel_button.pack(anchor=tk.E, pady=(pad, 0))
 
         self.win.update_idletasks()
         requested_width = min(max_dialog_width, max(280, main_frame.winfo_reqwidth() + 2 * pad))
@@ -84,8 +93,10 @@ class LoadingDialog:
             preserve_size=False,
         )
 
-    def _ignore_close(self) -> None:
-        """Keep the modal visible while the non-cancellable task is running."""
+    def set_cancelling(self) -> None:
+        """Avoid repeated cancel requests while the child is winding down."""
+        self._cancel_button.state(["disabled"])
+        self._status.configure(text="Cancelling calculation…")
 
     def destroy(self) -> None:
         """Stop the progress bar and close the dialog."""

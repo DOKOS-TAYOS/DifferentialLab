@@ -21,10 +21,10 @@ def run_solver_with_loading(
     error_title: str = "Solver error",
     poll_ms: int = 100,
 ) -> None:
-    """Run a blocking solver task on a daemon thread with a loading dialog."""
+    """Run a blocking solver task in an isolated process with a loading dialog."""
 
     def _format_error(exc: BaseException) -> BackgroundTaskFailure:
-        logger.exception("Background solver task failed")
+        logger.error("Background solver task failed: %s", exc)
         return BackgroundTaskFailure(error_title, str(exc))
 
     run_task_with_loading(

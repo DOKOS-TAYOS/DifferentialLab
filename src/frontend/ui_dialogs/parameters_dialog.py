@@ -7,6 +7,7 @@ import tkinter as tk
 from collections.abc import Mapping
 from copy import deepcopy
 from dataclasses import dataclass
+from functools import partial
 from tkinter import messagebox, ttk
 from typing import Any, cast
 
@@ -44,7 +45,7 @@ from utils import DifferentialLabError, get_logger
 logger = get_logger(__name__)
 
 _MAX_PDE_GRID = 1000
-_DEFAULT_VECTOR_PDE_GRID = 100
+_DEFAULT_2D_PDE_GRID = 100
 _STACKED_LAYOUT_BREAKPOINT = 900
 _LAYOUT_DEBOUNCE_MS = 60
 
@@ -157,9 +158,7 @@ def _default_pde_grid_points(equation_type: str) -> int:
     """Return the interactive default grid size for a PDE equation type."""
     if equation_type == "pde_3d":
         return 25
-    if equation_type == "vector_pde":
-        return _DEFAULT_VECTOR_PDE_GRID
-    return 1000
+    return _DEFAULT_2D_PDE_GRID
 
 
 def _format_solver_exception(exc: BaseException) -> BackgroundTaskFailure:
@@ -169,13 +168,13 @@ def _format_solver_exception(exc: BaseException) -> BackgroundTaskFailure:
         return BackgroundTaskFailure("Solver input issue", str(exc))
 
     if isinstance(exc, (MemoryError, OSError)):
-        logger.error("Solver pipeline: memory/system error: %s", exc, exc_info=True)
+        logger.error("Solver pipeline: memory/system error: %s", exc)
         return BackgroundTaskFailure(
             "Not enough memory",
             f"The solver ran out of memory: {exc}\n\nTry reducing the grid size (points per axis).",
         )
 
-    logger.exception("Solver pipeline: unexpected error")
+    logger.error("Solver pipeline: unexpected error: %s", exc)
     return BackgroundTaskFailure("Solver error", str(exc))
 
 
@@ -338,7 +337,6 @@ class ParametersDialog:
         title_row = ttk.Frame(header)
         title_row.pack(fill=tk.X)
         ttk.Label(title_row, text="Configure equation", style="Title.TLabel").pack(side=tk.LEFT)
-        ttk.Label(title_row, text="Step 2 of 3", style="Small.TLabel").pack(side=tk.RIGHT)
         ttk.Label(header, text=self.equation_name, style="Subtitle.TLabel").pack(
             anchor=tk.W, pady=(pad, 2)
         )
@@ -1666,15 +1664,11 @@ class ParametersDialog:
 
         self.win.destroy()
 
-        # Release every Tk-backed value before the worker begins.  The task below
-        # closes over only pipeline data, so a solver-thread allocation cannot
-        # become the last reference to this dialog or one of its Tk variables.
+        # Release every Tk-backed value before starting the child process.
+        # The task below contains only serializable pipeline data.
         self._release_tk_state()
 
-        def _run_solver_pipeline() -> Any:
-            from pipeline import run_solver_pipeline
-
-            return run_solver_pipeline(**pipeline_kwargs)
+        from pipeline import run_solver_pipeline
 
         def _on_success(result: Any) -> None:
             if not parent.winfo_exists():
@@ -1692,7 +1686,7 @@ class ParametersDialog:
         run_task_with_loading(
             parent=self.parent,
             message="Solving equation...",
-            task=_run_solver_pipeline,
+            task=partial(run_solver_pipeline, **pipeline_kwargs),
             on_success=_on_success,
             format_error=_format_solver_exception,
         )

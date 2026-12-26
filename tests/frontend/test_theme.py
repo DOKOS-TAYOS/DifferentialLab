@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+from unittest.mock import MagicMock, patch
+
 import pytest
 
 from frontend.theme import (
     _color_to_rgb,
     _darken_color,
     _lighten_color,
+    configure_ttk_styles,
     get_contrast_foreground,
     get_select_colors,
 )
@@ -111,3 +114,14 @@ class TestGetSelectColors:
         select_bg, _ = get_select_colors(element_bg, "#ffffff")
         r = int(select_bg[1:3], 16)
         assert r < 0x80
+
+
+def test_regular_primary_and_secondary_buttons_share_geometry() -> None:
+    with patch("frontend.theme.ttk.Style") as style_factory:
+        configure_ttk_styles(MagicMock())
+    style = style_factory.return_value
+    settings = {call.args[0]: call.kwargs for call in style.configure.call_args_list}
+    for key in ("font", "padding", "width", "borderwidth"):
+        assert settings["Primary.TButton"][key] == settings["Secondary.TButton"][key]
+        assert settings["Primary.TButton"][key] == settings["TButton"][key]
+    assert settings["Small.TButton"]["width"] == 0

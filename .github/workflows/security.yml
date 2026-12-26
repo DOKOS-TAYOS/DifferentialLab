@@ -15,7 +15,12 @@ permissions:
 
 jobs:
   dependency-audit:
+    name: Dependency audit (Python ${{ matrix.python-version }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.14"]
 
     steps:
     - uses: actions/checkout@v7
@@ -23,7 +28,7 @@ jobs:
     - name: Set up Python
       uses: actions/setup-python@v7
       with:
-        python-version: "3.12"
+        python-version: ${{ matrix.python-version }}
         cache: "pip"
 
     - name: Install dependencies

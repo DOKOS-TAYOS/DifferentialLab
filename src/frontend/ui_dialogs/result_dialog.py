@@ -67,7 +67,8 @@ _DIAGNOSTIC_HELP = {
 
 _SIDEBAR_INITIAL_WIDTH = 400
 _CONTROL_GAP = 10
-_SERIES_VISIBLE_LIMIT = 6
+_SERIES_VISIBLE_LIMIT = 12
+_SERIES_MAX_COLUMNS = 6
 
 SlicePlane = Literal["XY", "XZ", "YZ"]
 
@@ -115,6 +116,16 @@ def responsive_control_grid(
             )
         )
     return tuple(layout)
+
+
+def responsive_series_layout(
+    available_width: int, count: int, cell_width: int, button_width: int
+) -> tuple[int, bool]:
+    """Return the number of series columns and whether Select all fits alongside."""
+    columns = max(1, min(_SERIES_MAX_COLUMNS, available_width // max(1, cell_width), count))
+    last_count = (count - 1) % columns + 1
+    inline = max(columns * cell_width, last_count * cell_width + button_width) <= available_width
+    return columns, inline
 
 
 def normalized_series_selection(
@@ -178,11 +189,11 @@ def _format_grid_coordinate(value: float) -> str:
     return np.format_float_positional(float(value), unique=True, trim="-")
 
 
-class _ViewControls(ttk.LabelFrame):
+class _ViewControls(ttk.Frame):
     """Result-local responsive container for indivisible label/control groups."""
 
     def __init__(self, parent: tk.Widget) -> None:
-        super().__init__(parent, text="View controls", padding=(10, 6))
+        super().__init__(parent, padding=(6, 3))
         self._groups: list[ttk.Frame] = []
         self._hidden_groups: set[ttk.Frame] = set()
         self._layout_after_id: str | None = None
@@ -235,13 +246,25 @@ class _ViewControls(ttk.LabelFrame):
     def _layout_groups(self) -> None:
         self._layout_after_id = None
         visible_groups = [group for group in self._groups if group not in self._hidden_groups]
+        if not visible_groups:
+            for group in self._groups:
+                group.place_forget()
+                group.grid_forget()
+            return
+        available = max(1, self.winfo_width() - 12)
+        needs_reflow = False
+        for group in visible_groups:
+            for child in group.winfo_children():
+                if isinstance(child, _SeriesSelector):
+                    needs_reflow = child.fit_width(available) or needs_reflow
+        if needs_reflow:
+            # Tk recomputes requested sizes at idle after a child grid changes.
+            self._layout_after_id = self.after_idle(self._layout_groups)
+            return
+        widths = [group.winfo_reqwidth() for group in visible_groups]
         for group in self._groups:
             group.place_forget()
             group.grid_forget()
-        if not visible_groups:
-            return
-        widths = [group.winfo_reqwidth() for group in visible_groups]
-        available = max(1, self.winfo_width() - 24)
         rows = responsive_control_rows(available, widths)
         grid_rows = responsive_control_grid(rows)
         for row_index, row in enumerate(grid_rows):
@@ -271,6 +294,9 @@ class _SeriesSelector(ttk.Frame):
         self._on_change = on_change
         self._variables = [tk.BooleanVar(value=index == 0) for index in range(len(labels))]
         self._menu_button: ttk.Menubutton | None = None
+        self._checkbuttons: list[ttk.Checkbutton] = []
+        self._select_all_button: ttk.Button | None = None
+        self._series_layout: tuple[int, bool] | None = None
         if len(labels) <= _SERIES_VISIBLE_LIMIT:
             self._build_visible_checkbuttons()
         else:
@@ -301,15 +327,43 @@ class _SeriesSelector(ttk.Frame):
                 command=lambda changed=index: self._toggle(changed),
                 takefocus=True,
             )
-            checkbutton.grid(row=index // 3, column=index % 3, sticky="w", padx=(0, 8), pady=1)
+            self._checkbuttons.append(checkbutton)
         if len(self._labels) > 1:
-            ttk.Button(self, text="Select all", command=self.select_all, takefocus=True).grid(
-                row=(len(self._labels) - 1) // 3,
-                column=3,
+            self._select_all_button = ttk.Button(
+                self, text="Select all", command=self.select_all, takefocus=True
+            )
+        self.fit_width(10_000)
+
+    def fit_width(self, available: int) -> bool:
+        """Fit up to six series per row; return whether geometry changed."""
+        if not self._checkbuttons or available <= 1:
+            return False
+        cell_width = max(button.winfo_reqwidth() + 8 for button in self._checkbuttons)
+        button_width = (
+            self._select_all_button.winfo_reqwidth() + 2 if self._select_all_button else 0
+        )
+        columns, inline = responsive_series_layout(
+            available, len(self._checkbuttons), cell_width, button_width
+        )
+        last_count = (len(self._checkbuttons) - 1) % columns + 1
+        if (columns, inline) == self._series_layout:
+            return False
+        self._series_layout = (columns, inline)
+        for index, checkbutton in enumerate(self._checkbuttons):
+            checkbutton.grid(
+                row=index // columns, column=index % columns, sticky="w", padx=(0, 8), pady=1
+            )
+        if self._select_all_button is not None:
+            last_row = (len(self._checkbuttons) - 1) // columns
+            self._select_all_button.grid(
+                row=last_row if inline else last_row + 1,
+                column=last_count if inline else 0,
+                columnspan=max(1, columns - last_count) if inline else columns,
                 sticky="w",
                 padx=(2, 0),
                 pady=1,
             )
+        return True
 
     def _build_compact_menu(self) -> None:
         self._menu_button = ttk.Menubutton(self)
@@ -631,17 +685,12 @@ class ResultDialog:
         header.pack(side=tk.TOP, fill=tk.X)
         title_row = ttk.Frame(header)
         title_row.pack(fill=tk.X)
-        ttk.Label(title_row, text="Results", style="Title.TLabel").pack(side=tk.LEFT)
-        ttk.Label(title_row, text="Step 3 of 3", style="Small.TLabel").pack(side=tk.RIGHT)
         equation_name = str(result.metadata.get("equation_name") or "Solved equation")
-        ttk.Label(header, text=equation_name, style="Subtitle.TLabel").pack(
-            fill=tk.X,
-            pady=(max(3, pad // 2), 0),
+        title = ttk.Label(
+            title_row, text=f"Results — {equation_name}", style="Title.TLabel", justify=tk.LEFT
         )
-        status_items = run_summary_items(result.metadata)
-        status = next((value for label, value in status_items if label == "Status"), None)
-        if status is not None:
-            ttk.Label(header, text=str(status), style="Small.TLabel").pack(fill=tk.X)
+        title.pack(fill=tk.X, anchor=tk.W)
+        bind_wraplength(title_row, [title], pad=2 * pad, min_wrap=200)
 
         ttk.Separator(self.win, orient=tk.HORIZONTAL).pack(side=tk.TOP, fill=tk.X)
 
@@ -862,7 +911,7 @@ class ResultDialog:
     def _create_view_controls(self, parent: ttk.Frame) -> _ViewControls:
         """Create the shared responsive control surface above a plot workspace."""
         controls = _ViewControls(parent)
-        controls.pack(fill=tk.X, padx=8, pady=(8, 6))
+        controls.pack(fill=tk.X, padx=4, pady=(3, 3))
         return controls
 
     def _build_transform_controls(
@@ -941,7 +990,7 @@ class ResultDialog:
         ctrl = self._create_view_controls(sol_tab)
 
         self._sol_labels = generate_derivative_labels(notation)
-        series_group = ctrl.add_group("Series")
+        series_group = ctrl.add_group()
         self._sol_series_selector = _SeriesSelector(
             series_group,
             self._sol_labels,
@@ -1263,7 +1312,7 @@ class ResultDialog:
         ctrl = self._create_view_controls(sol_tab)
 
         self._vec_sol_labels = generate_derivative_labels(notation)
-        series_group = ctrl.add_group("Series")
+        series_group = ctrl.add_group()
         self._vec_sol_series_selector = _SeriesSelector(
             series_group,
             self._vec_sol_labels,
@@ -2445,7 +2494,7 @@ class ResultDialog:
             self._result.x,
             y_grid,
             np.asarray(self._result.y),
-            title=f"{eq_name} — polar view about ({origin[0]:.4g}, {origin[1]:.4g})",
+            title=f"{eq_name}\nPolar view · origin: ({origin[0]:.4g}, {origin[1]:.4g})",
             origin=origin,
         )
         self._replace_plot(self._pde_polar_frame, figure, "_pde_polar_canvas")

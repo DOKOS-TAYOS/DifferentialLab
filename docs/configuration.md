@@ -65,7 +65,7 @@ There is no separate `.env` key for tooltip font size.
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `PLOT_FIGSIZE_WIDTH` | `int` | `12` | Figure width in inches. |
-| `PLOT_FIGSIZE_HEIGHT` | `int` | `6` | Figure height in inches. |
+| `PLOT_FIGSIZE_HEIGHT` | `float` | `6.6` | Figure height in inches. |
 | `DPI` | `int` | `100` | Figure resolution, valid range `50..1000`. |
 | `PLOT_SHOW_TITLE` | `bool` | `true` | Show plot titles. |
 | `PLOT_SHOW_GRID` | `bool` | `true` | Draw plot grid lines. |

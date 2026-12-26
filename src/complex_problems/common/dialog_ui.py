@@ -5,6 +5,7 @@ from __future__ import annotations
 import tkinter as tk
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from functools import partial
 from tkinter import messagebox, ttk
 from typing import Protocol, TypeVar
 
@@ -234,16 +235,13 @@ def run_solver_dialog(
 
     window.destroy()
 
-    def _task() -> _TResult_contra:
-        return solver(**params)
-
     def _on_success(result: _TResult_contra) -> None:
         result_dialog_factory(result_parent, result=result)
 
     run_solver_with_loading(
         parent=parent,
         message=message,
-        task=_task,
+        task=partial(solver, **params),
         on_success=_on_success,
         error_title=error_title,
         poll_ms=poll_ms,

@@ -15,6 +15,7 @@ from frontend.ui_dialogs.result_dialog import (
     pde_fixed_axis_label,
     responsive_control_grid,
     responsive_control_rows,
+    responsive_series_layout,
 )
 from solver.notation import FNotation, generate_derivative_labels
 
@@ -108,6 +109,13 @@ def test_responsive_control_rows_reflow_without_splitting_groups() -> None:
     assert responsive_control_rows(700, widths) == ((0, 1, 2, 3),)
     assert responsive_control_rows(360, widths) == ((0, 1), (2, 3))
     assert responsive_control_rows(170, widths) == ((0,), (1,), (2,), (3,))
+
+
+def test_series_layout_keeps_six_columns_when_space_permits() -> None:
+    assert responsive_series_layout(500, 6, 50, 100) == (6, True)
+    assert responsive_series_layout(310, 12, 50, 100) == (6, False)
+    assert responsive_series_layout(210, 6, 50, 100) == (4, True)
+    assert responsive_series_layout(150, 6, 50, 100) == (3, False)
 
 
 def test_responsive_control_grid_prevents_wide_second_row_from_pushing_first_row() -> None:

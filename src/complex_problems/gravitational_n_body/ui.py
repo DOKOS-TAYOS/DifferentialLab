@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import tkinter as tk
+from dataclasses import replace
 from tkinter import ttk
 from typing import cast
 
@@ -358,12 +359,12 @@ class GravitationalNBodyDialog:
         preset = self._preset_var.get()
         g, epsilon = float(self._g_var.get()), float(self._epsilon_var.get())
         if preset == "Figure-eight equal-mass orbit":
-            return figure_eight_state()
-        if preset == "Lagrange equilateral orbit":
-            return lagrange_equilateral_state(gravitational_constant=g)
-        if preset == "Pythagorean three-body problem":
-            return pythagorean_state()
-        if preset == "Random bound cluster":
+            planar_state = figure_eight_state()
+        elif preset == "Lagrange equilateral orbit":
+            planar_state = lagrange_equilateral_state(gravitational_constant=g)
+        elif preset == "Pythagorean three-body problem":
+            planar_state = pythagorean_state()
+        elif preset == "Random bound cluster":
             return random_bound_cluster_state(
                 n_bodies=int(self._n_var.get()),
                 dimension=dimension,
@@ -375,7 +376,7 @@ class GravitationalNBodyDialog:
                 gravitational_constant=g,
                 epsilon=epsilon,
             )
-        if preset == "Rotating ring":
+        elif preset == "Rotating ring":
             return ring_state(
                 n_bodies=int(self._n_var.get()),
                 dimension=dimension,
@@ -383,7 +384,19 @@ class GravitationalNBodyDialog:
                 gravitational_constant=g,
                 epsilon=epsilon,
             )
-        return None
+        else:
+            return None
+
+        # The curated states are planar solutions. Embed them in the xy plane
+        # without altering their physics when the user explicitly selects 3D.
+        if dimension == 3:
+            return replace(
+                planar_state,
+                positions=np.pad(planar_state.positions, ((0, 0), (0, 1))),
+                velocities=np.pad(planar_state.velocities, ((0, 0), (0, 1))),
+                dimension=3,
+            )
+        return planar_state
 
     def _apply_selected_preset(self) -> None:
         try:

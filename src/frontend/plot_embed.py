@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Callable
 
 from config import get_env_from_schema
 from frontend.theme import get_font
+from plotting.math_labels import apply_figure_math_labels
 from utils import get_logger
 
 logger = get_logger(__name__)
@@ -40,7 +41,10 @@ def _bind_resize_handler(
         try:
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore", UserWarning)
-                _fig.tight_layout()  # type: ignore[union-attr]
+                from matplotlib.layout_engine import ConstrainedLayoutEngine
+
+                if not isinstance(fig.get_layout_engine(), ConstrainedLayoutEngine):
+                    fig.tight_layout()
             _canvas.draw_idle()  # type: ignore[union-attr]
         except Exception as exc:
             logger.debug("Plot resize handler failed: %s", exc)
@@ -142,6 +146,7 @@ def embed_animation_plot_in_tk(
     from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 
     figure = fig
+    apply_figure_math_labels(figure)
     update_fn = getattr(figure, "_animation_update", None)
     n_points = getattr(figure, "_animation_n_points", 0)
     initial_idx = getattr(figure, "_animation_initial_index", 0)
@@ -293,6 +298,7 @@ def embed_plot_in_tk(
     from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 
     figure = fig
+    apply_figure_math_labels(figure)
     canvas = FigureCanvasTkAgg(figure, master=parent)
 
     if toolbar:
@@ -331,6 +337,7 @@ def replace_plot_in_tk(
     except tk.TclError:
         return embed_plot_in_tk(fig, parent, toolbar=toolbar)
 
+    apply_figure_math_labels(fig)
     old_fig = current_canvas.figure
     if old_fig is fig:
         _bind_resize_handler(current_canvas, fig)
