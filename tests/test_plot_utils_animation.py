@@ -354,7 +354,7 @@ def test_figure_animation_export_uses_attached_animation_payload(tmp_path: Path)
 
     class _FakeAnimation:
         def __init__(self, _figure: object, callback: object, **_kwargs: object) -> None:
-            callback(1)  # type: ignore[operator]
+            assert callback(1) == ()  # type: ignore[operator]
 
         def save(self, _path: str, **_kwargs: object) -> None:
             captured["title"] = figure.axes[0].get_title()

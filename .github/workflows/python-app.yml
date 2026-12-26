@@ -47,7 +47,7 @@ jobs:
         run: python -m pytest --cov --cov-fail-under=70
 
       - name: Type check with Pyright
-        run: pyright
+        run: python -m pyright --pythonpath "$(python -c 'import sys; print(sys.executable)')"
 
       - name: Build source and wheel distributions
         run: python -m build

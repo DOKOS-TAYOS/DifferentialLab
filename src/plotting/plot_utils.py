@@ -1121,9 +1121,10 @@ def export_animated_figure_to_mp4(
     frame_indices = np.linspace(0, n_points - 1, min(n_points, _MAX_MP4_FRAMES), dtype=int)
     fps = max(1, int(round(len(frame_indices) / max(0.5, duration_seconds))))
 
-    def animate(frame_number: int) -> None:
+    def animate(frame_number: int) -> tuple[()]:
         """Render one sampled export frame."""
         update(int(frame_indices[frame_number]))
+        return ()
 
     animation = FuncAnimation(
         fig,
