@@ -147,3 +147,31 @@ Documentation should be updated when a change affects:
 - `ruff check . --fix` and `ruff format .` have been run.
 - `pyright` passes before merge or push when it is available.
 - New plugin appears in the registry, guide page, and API docs.
+
+
+## Cancellable numerical work
+
+The shared standard and advanced GUI solver runner uses one spawned child
+process per calculation. Pass a module-level function or a `functools.partial`
+with serializable inputs. Do not pass Tk objects, local closures or bound
+dialog methods. The GUI is responsible for validation, progress, result dialogs
+and user-facing errors. Keep solver outputs data-only.
+
+Clicking Cancel or closing the Working dialog terminates the child and polls
+until it exits; if necessary, the process is killed after a short grace
+period. Destroying the parent window also terminates and joins the child.
+Cancellation intentionally discards intermediate results. Normal computation
+and result transfer remain separate from Tk. A child stores its result in a
+private, per-run temporary directory and atomically renames the completed file;
+the parent reads only its own child's output after exit and deletes the
+directory. This internal pickle must never become an import format or accept
+user-selected files. Large results need temporary disk space and may briefly
+take time to deserialize in the parent after calculation. Abrupt OS-level
+termination of the entire application is outside the normal cleanup guarantee.
+
+The worker does not rotate the application's shared log file; failures carry
+their type/message and traceback to the main process. The application entry
+point calls `multiprocessing.freeze_support()` before GUI initialization to
+support frozen Windows processes. Source tests use the spawn start method even
+on Linux. Validate actual Store-frozen execution separately during release
+qualification; passing source spawn tests alone is not proof of MSIX behavior.

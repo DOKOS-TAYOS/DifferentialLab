@@ -106,7 +106,7 @@ class TransformDialog:
         screen_w = self.win.winfo_screenwidth()
         screen_h = self.win.winfo_screenheight()
         fig_w: int = get_env_from_schema("PLOT_FIGSIZE_WIDTH")
-        fig_h: int = get_env_from_schema("PLOT_FIGSIZE_HEIGHT")
+        fig_h: float = get_env_from_schema("PLOT_FIGSIZE_HEIGHT")
         aspect: float = fig_w / fig_h if fig_h else 2.0
         win_w = int(screen_w * 0.88)
         right_w = win_w - _LEFT_WIDTH - 3 * pad
@@ -488,7 +488,7 @@ class TransformDialog:
         if self._fig is None:
             _apply_plot_style()
             width: int = get_env_from_schema("PLOT_FIGSIZE_WIDTH")
-            height: int = get_env_from_schema("PLOT_FIGSIZE_HEIGHT")
+            height: float = get_env_from_schema("PLOT_FIGSIZE_HEIGHT")
             dpi: int = get_env_from_schema("DPI")
             self._fig, self._ax = plt.subplots(figsize=(width, height), dpi=dpi)
             self._canvas = embed_plot_in_tk(self._fig, self._plot_container)

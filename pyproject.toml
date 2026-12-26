@@ -1,10 +1,10 @@
 [build-system]
-requires = ["setuptools>=77.0", "wheel"]
+requires = ["setuptools>=84.1.0", "wheel>=0.46.2"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "differential-lab"
-version = "1.0.1"
+version = "1.1.0"
 description = "Scientific numerical workflows for ODEs, boundary-value problems, difference equations, and scalar/vector PDEs, with a GUI."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -20,6 +20,8 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Physics",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
 ]
 
 dependencies = [
@@ -32,7 +34,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
-    "pytest>=8.0,<10.0",
+    "pytest>=9.0.3,<10.0",
     "pytest-cov>=6.0,<8.0",
     "ruff>=0.9,<1.0",
     "pyright>=1.1,<2.0",
@@ -113,8 +115,6 @@ exclude = [
     "output",
     "tests",
 ]
-venvPath = "."
-venv = ".venv"
 extraPaths = ["src"]
 pythonVersion = "3.12"
 pythonPlatform = "Windows"

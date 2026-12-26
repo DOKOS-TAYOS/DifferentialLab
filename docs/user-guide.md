@@ -42,7 +42,7 @@ The current catalog has 125 entries:
 | PDE 3D | 4 |
 | Vector PDE | 1 |
 
-The catalog files live in `src/config/equations/`.
+The catalog files live in `src/config/equations/`. See [catalog preset validation](catalog-validation.md) for numerical checks and model references. Scalar and vector 2D PDEs start at 100 points per axis; scalar 3D PDEs start at 25. Increase resolution after verifying a coarse solution.
 
 Predefined PDEs may seed the standard rectangular boundary controls with catalog
 defaults. These are initial editable values only; unspecified faces remain
@@ -331,7 +331,13 @@ positive component count retain component and magnitude views.
 
 ### 4. Solve and inspect
 
-Choose `Solve` to run the configured equation. The resizable Results workspace
+Choose `Solve` to run the configured equation. During a standard or advanced
+calculation, select **Cancel** or close the small Working dialog to stop the
+calculation and return to the main menu. Cancellation may take a brief moment
+while the worker exits. No partial result is displayed or saved. The application
+can then be closed normally or used for another calculation.
+
+The resizable Results workspace
 keeps a factual run summary, computed metrics, detected events where applicable,
 and collapsible solver diagnostics separate from its visualization area. Controls
 can change the current derivative, component, slice, or display without

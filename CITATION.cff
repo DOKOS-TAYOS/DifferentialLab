@@ -7,8 +7,7 @@ authors:
     given-names: Alejandro
     email: alejandro.mata.ali@gmail.com
 license: MIT
-version: 1.0.1
-date-released: "2026-09-25"
+version: 1.1.0
 repository-code: https://github.com/DOKOS-TAYOS/DifferentialLab
 url: https://differentiallab.readthedocs.io/en/latest/
 abstract: >-

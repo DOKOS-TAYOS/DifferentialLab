@@ -8,6 +8,11 @@ updates:
       time: "02:15"
       timezone: "Europe/Madrid"
     open-pull-requests-limit: 3
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - version-update:semver-minor
+          - version-update:semver-patch
 
   - package-ecosystem: "github-actions"
     directory: "/"
@@ -17,3 +22,8 @@ updates:
       time: "02:15"
       timezone: "Europe/Madrid"
     open-pull-requests-limit: 3
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - version-update:semver-minor
+          - version-update:semver-patch

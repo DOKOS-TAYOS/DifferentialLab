@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
+import tkinter as tk
+from collections.abc import Callable
+from unittest.mock import Mock
+
 import numpy as np
 import pytest
 
 from complex_problems.gravitational_n_body.model import (
+    NBodyState,
     figure_eight_state,
     gravitational_accelerations,
     gravitational_potential_energy,
@@ -16,12 +21,17 @@ from complex_problems.gravitational_n_body.model import (
     validate_n_body_state,
 )
 from complex_problems.gravitational_n_body.result_dialog import (
+    create_diagnostics_figure,
     create_orbit_animation_figure,
+    create_phase_space_figure,
     orbit_animation_payload,
     selected_pair_distance,
 )
 from complex_problems.gravitational_n_body.solver import solve_n_body
-from complex_problems.gravitational_n_body.ui import parse_n_body_state_text
+from complex_problems.gravitational_n_body.ui import (
+    GravitationalNBodyDialog,
+    parse_n_body_state_text,
+)
 
 
 def test_two_body_force_is_equal_and_opposite_and_translation_invariant() -> None:
@@ -109,6 +119,66 @@ def test_curated_presets_and_generators_solve_finitely() -> None:
     assert np.allclose(first.positions, second.positions)
     assert np.allclose(first.velocities, second.velocities)
     assert ring_state(n_bodies=6, dimension=3).positions.shape == (6, 3)
+
+
+@pytest.mark.parametrize(
+    ("preset", "factory"),
+    [
+        ("Figure-eight equal-mass orbit", figure_eight_state),
+        ("Lagrange equilateral orbit", lagrange_equilateral_state),
+        ("Pythagorean three-body problem", pythagorean_state),
+    ],
+)
+def test_curated_presets_keep_selected_dimension(
+    preset: str, factory: Callable[[], NBodyState]
+) -> None:
+    """Exercise the actual preset callback with Tcl variables and no GUI window."""
+    interp = tk.Tcl()
+    dialog = object.__new__(GravitationalNBodyDialog)
+    dialog._preset_var = tk.StringVar(master=interp, value=preset)
+    dialog._dimension_var = tk.StringVar(master=interp, value="2D")
+    dialog._g_var = tk.StringVar(master=interp, value="1")
+    dialog._epsilon_var = tk.StringVar(master=interp, value="0")
+    dialog._n_var = tk.StringVar(master=interp)
+    dialog._masses_var = tk.StringVar(master=interp)
+    dialog._t_max_var = tk.StringVar(master=interp)
+    dialog._n_points_var = tk.StringVar(master=interp)
+    dialog._method_var = tk.StringVar(master=interp)
+    dialog._positions_text = Mock(spec=tk.Text)
+    dialog._velocities_text = Mock(spec=tk.Text)
+    original = factory()
+
+    for dimension in (3, 2):
+        dialog._dimension_var.set(f"{dimension}D")
+        state = dialog._selected_state()
+        assert state is not None
+        assert state.dimension == dimension
+        np.testing.assert_array_equal(state.masses, original.masses)
+        np.testing.assert_array_equal(state.positions[:, :2], original.positions)
+        np.testing.assert_array_equal(state.velocities[:, :2], original.velocities)
+        assert state.positions.shape == state.velocities.shape == (3, dimension)
+        assert state.recommended_n_points == original.recommended_n_points
+        assert state.recommended_t_max == original.recommended_t_max
+        assert state.recommended_epsilon == original.recommended_epsilon
+        if dimension == 3:
+            assert np.all(state.positions[:, 2] == 0)
+            assert np.all(state.velocities[:, 2] == 0)
+        dialog._apply_selected_preset()
+        assert dialog._dimension_var.get() == f"{dimension}D"
+        positions_text = dialog._positions_text.insert.call_args.args[1]
+        velocities_text = dialog._velocities_text.insert.call_args.args[1]
+        masses, positions, velocities = parse_n_body_state_text(
+            dialog._masses_var.get(),
+            positions_text,
+            velocities_text,
+            n_bodies=3,
+            dimension=dimension,
+            gravitational_constant=1.0,
+            epsilon=float(dialog._epsilon_var.get()),
+        )
+        np.testing.assert_allclose(masses, state.masses)
+        np.testing.assert_allclose(positions, state.positions, atol=1e-12)
+        np.testing.assert_allclose(velocities, state.velocities, atol=1e-12)
 
 
 def test_figure_eight_returns_near_start_after_one_period() -> None:
@@ -232,3 +302,47 @@ def test_custom_state_parser_uses_configured_gravity_and_softening() -> None:
         parse_n_body_state_text(
             *common, n_bodies=2, dimension=2, gravitational_constant=2.5, epsilon=-0.1
         )
+
+
+def test_diagnostics_separate_scales_and_preserve_momentum_and_phase_data() -> None:
+    import matplotlib.pyplot as plt
+
+    result = solve_n_body(
+        masses=[1.0, 1.0],
+        positions=[[-0.5, 0.0, 0.0], [0.5, 0.0, 0.0]],
+        velocities=[[0.0, -0.5, 0.0], [0.0, 0.5, 0.0]],
+        t_max=0.2,
+        n_points=24,
+    )
+    fig = create_diagnostics_figure(result)
+    phase = create_phase_space_figure(result, 0)
+    try:
+        assert len(fig.axes) == 5
+        for axis, values, symbol in (
+            (fig.axes[0], result.linear_momentum, "P"),
+            (fig.axes[1], result.angular_momentum, "L"),
+        ):
+            legend = axis.get_legend()
+            assert legend is not None
+            assert [text.get_text() for text in legend.get_texts()] == [
+                f"${symbol}_{{{coord}}}$" for coord in "xyz"
+            ]
+            for index, line in enumerate(axis.lines):
+                np.testing.assert_array_equal(line.get_ydata(), values[:, index])
+        expected = (
+            result.center_of_mass[0]
+            + (result.t - result.t[0])[:, None] * result.center_of_mass_velocity
+        )
+        np.testing.assert_array_equal(
+            fig.axes[2].lines[0].get_ydata(),
+            np.linalg.norm(result.center_of_mass - expected, axis=1),
+        )
+        np.testing.assert_array_equal(fig.axes[3].lines[0].get_ydata(), result.moment_of_inertia)
+        np.testing.assert_array_equal(fig.axes[4].lines[0].get_ydata(), result.virial_ratio)
+        assert all(len(axis.lines) == 1 for axis in fig.axes[2:])
+        assert len(phase.axes) == 4
+        fig.canvas.draw()
+        phase.canvas.draw()
+    finally:
+        plt.close(fig)
+        plt.close(phase)

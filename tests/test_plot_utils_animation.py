@@ -127,7 +127,7 @@ def test_image_and_surface_animation_helpers_render_small_frame_histories() -> N
         surface_figure._animation_update(2)  # type: ignore[attr-defined]
         assert image_figure.axes[0].get_title().endswith("t=1)")
         assert surface_figure.axes[0].get_title().endswith("t=1)")
-        assert surface_figure.axes[0].get_zlabel() == "u"
+        assert surface_figure.axes[0].get_zlabel() == "$u$"
     finally:
         plt.close(image_figure)
         plt.close(surface_figure)
@@ -307,9 +307,9 @@ def test_surface_animation_supports_positive_ranges_and_custom_labels() -> None:
         axis = figure.axes[0]
         assert axis.get_zlim() == (0.0, 0.2)
         assert axis.collections[0].get_clim() == (0.0, 0.2)
-        assert axis.get_xlabel() == "x"
-        assert axis.get_ylabel() == "y"
-        assert axis.get_zlabel() == "|ψ|²"
+        assert axis.get_xlabel() == "$x$"
+        assert axis.get_ylabel() == "$y$"
+        assert axis.get_zlabel() == r"$|\psi|^2$"
         assert figure.axes[1].get_ylabel() == "|ψ|²"
     finally:
         plt.close(figure)
@@ -354,7 +354,7 @@ def test_figure_animation_export_uses_attached_animation_payload(tmp_path: Path)
 
     class _FakeAnimation:
         def __init__(self, _figure: object, callback: object, **_kwargs: object) -> None:
-            callback(1)  # type: ignore[operator]
+            assert callback(1) == ()  # type: ignore[operator]
 
         def save(self, _path: str, **_kwargs: object) -> None:
             captured["title"] = figure.axes[0].get_title()
