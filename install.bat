@@ -1,4 +1,5 @@
 @echo off
+setlocal DisableDelayedExpansion
 REM ============================================================================
 REM DifferentialLab - Installation Script for Windows
 REM ============================================================================
@@ -77,18 +78,22 @@ if not exist "%DESKTOP%" set "DESKTOP=%USERPROFILE%\Desktop"
 if not exist "%DESKTOP%" set "DESKTOP=%USERPROFILE%\Escritorio"
 set "SHORTCUT=%DESKTOP%\DifferentialLab.lnk"
 set "PROJECT_DIR=%CD%"
+set "TARGET_PATH=%PROJECT_DIR%\bin\run.bat"
 set "ICON_PATH=%PROJECT_DIR%\images\DifferentialLab_icon.ico"
 
-powershell -NoProfile -Command "$ws = New-Object -ComObject WScript.Shell; $sc = $ws.CreateShortcut('%SHORTCUT%'); $sc.TargetPath = '%PROJECT_DIR%\bin\run.bat'; $sc.WorkingDirectory = '%PROJECT_DIR%'; $sc.Description = 'Launch DifferentialLab'; if (Test-Path '%ICON_PATH%') { $sc.IconLocation = '%ICON_PATH%' }; $sc.Save()"
+REM Pass paths as environment data, not interpolated PowerShell code.
+powershell -NoProfile -NonInteractive -Command "$ErrorActionPreference = 'Stop'; $ws = New-Object -ComObject WScript.Shell; $sc = $ws.CreateShortcut($env:SHORTCUT); $sc.TargetPath = $env:TARGET_PATH; $sc.WorkingDirectory = $env:PROJECT_DIR; $sc.Description = 'Launch DifferentialLab'; if (Test-Path -LiteralPath $env:ICON_PATH) { $sc.IconLocation = $env:ICON_PATH }; $sc.Save()"
 
-if exist "%SHORTCUT%" (
-    echo        Desktop shortcut created: %SHORTCUT%
+if errorlevel 1 (
+    echo        WARNING: Could not create desktop shortcut
+) else if exist "%SHORTCUT%" (
+    echo        Desktop shortcut created: "%SHORTCUT%"
 ) else (
     echo        WARNING: Could not create desktop shortcut
     if not exist "%DESKTOP%" (
-        echo        Desktop folder not found: %DESKTOP%
+        echo        Desktop folder not found: "%DESKTOP%"
     ) else (
-        echo        Target: %PROJECT_DIR%\bin\run.bat
+        echo        Target: "%TARGET_PATH%"
     )
 )
 
@@ -98,7 +103,7 @@ echo  Installation Complete!
 echo ====================================
 echo.
 echo DifferentialLab has been cloned and set up.
-echo You can now run the application from: %CD%
-echo Desktop shortcut: %SHORTCUT%
+echo You can now run the application from: "%CD%"
+echo Desktop shortcut: "%SHORTCUT%"
 echo.
 pause
