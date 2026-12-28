@@ -13,6 +13,13 @@ if [ ! -d ".venv" ]; then
     exit 1
 fi
 
+VENV_PYTHON=".venv/bin/python"
+if [ ! -x "$VENV_PYTHON" ]; then
+    echo "ERROR: Virtual environment Python not found or not executable: $VENV_PYTHON"
+    echo "Please run bin/setup.sh first"
+    exit 1
+fi
+
 ENTRY_POINT=".venv/bin/differential-lab"
 if [ ! -x "$ENTRY_POINT" ]; then
     echo "ERROR: DifferentialLab entry point not found or not executable: $ENTRY_POINT"
@@ -24,11 +31,13 @@ MODE="${1:---prod}"
 
 case "$MODE" in
     --dev|-d)
-        "$ENTRY_POINT"
+        # Use the interpreter directly: pip's generated shell shebang can
+        # expand special characters in long or space-containing venv paths.
+        "$VENV_PYTHON" "$ENTRY_POINT"
         ;;
     --background|-b|--prod|-p)
         mkdir -p logs
-        nohup "$ENTRY_POINT" >> logs/run.log 2>&1 &
+        nohup "$VENV_PYTHON" "$ENTRY_POINT" >> logs/run.log 2>&1 &
         PID="$!"
         echo "DifferentialLab started in background (PID: $PID)"
         echo "Logs: logs/run.log"

@@ -214,11 +214,26 @@ Linux/macOS:
 
 The setup and run scripts use the project-local `.venv` directly, so you do not
 need to activate it first. Manual activation remains useful for development
-commands you run yourself. Running `./bin/run.sh` or `.venv/bin/differential-lab`
-keeps imports tied to the installed project environment and avoids mismatches
+commands you run yourself. Running `./bin/run.sh` uses the project's Python
+interpreter and installed entry point, avoiding mismatches
 from accidentally using the system Python. On Linux, `install.sh` adds an
-application-menu launcher and a Desktop launcher when the XDG Desktop directory
-exists.
+application-menu launcher and a Desktop launcher when the configured XDG Desktop
+directory exists and is enabled. In XFCE, look for DifferentialLab in the
+Applications menu even if no Desktop icon appears.
+
+If the Linux/macOS setup reports a dependency conflict, or the app reports an
+import error, run these diagnostics from the project directory:
+
+```bash
+.venv/bin/python -m pip check
+.venv/bin/python -m pip show numpy scipy matplotlib
+./bin/run.sh --dev
+```
+
+Setup already runs `pip check` after installing the app on Linux/macOS and stops
+if the check fails. The check verifies declared dependencies, not all runtime
+compatibility. Use the foreground traceback to diagnose any remaining errors;
+see the [FAQ](docs/faq.md) for launcher and installation troubleshooting.
 
 For development dependencies:
 
