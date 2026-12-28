@@ -10,6 +10,46 @@
   - Windows: `bin\run.bat --dev`
   - Linux/macOS: `./bin/run.sh --dev`
 
+## Linux/macOS dependency or import errors
+
+From the project directory, check the exact environment used by the launcher:
+
+```bash
+.venv/bin/python --version
+.venv/bin/python -m pip check
+.venv/bin/python -m pip show numpy scipy matplotlib
+```
+
+If setup reports a conflict, review the conflicting distributions and resolve
+them inside `.venv`, then rerun `./bin/setup.sh`. Avoid installing into system
+Python to repair this environment. If `pip check` succeeds but an error persists,
+run `./bin/run.sh --dev` and retain the actual traceback. Dependency metadata
+checks do not guarantee runtime/API compatibility.
+
+## Linux Desktop launcher missing or not starting (including XFCE)
+
+The optional `install.sh` helper creates the menu launcher at
+`$XDG_DATA_HOME/applications/DifferentialLab.desktop` (by default,
+`~/.local/share/applications/DifferentialLab.desktop`). Look for DifferentialLab
+in the Applications menu in XFCE. A separate Desktop launcher is copied only
+when the configured XDG Desktop directory exists and is enabled. On systems
+without an XDG Desktop location, an existing `~/Desktop` is used as a fallback.
+The home directory itself means the Desktop location is disabled.
+
+If you cloned and ran only `bin/setup.sh`, or need to regenerate the launchers
+for an existing working installation, run the following from the project
+directory in Bash:
+
+```bash
+source bin/linux_desktop.sh
+create_linux_launchers "$(pwd)"
+```
+
+The script prints the actual launcher locations. If the desktop environment
+requires you to confirm a launcher is trusted, first inspect the generated file
+and follow its normal trust-confirmation interface. For startup errors, use
+`./bin/run.sh --dev` to see the traceback in a terminal.
+
 ## Tkinter import errors
 
 The GUI requires Tkinter support in your Python installation.

@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Respect disabled XDG Desktop directories and escape literal installation paths
+  when generating Linux launchers, including paths with spaces and percent signs.
+- Invoke the installed Linux/macOS entry point with the virtual environment's
+  Python directly, avoiding shell expansion of special characters in its path.
+- Check installed dependencies in the Linux/macOS project virtual environment
+  before reporting setup success, and document launcher and dependency diagnostics.
+
 ## [1.1.0] - 2026-12-26
 
 ### Security

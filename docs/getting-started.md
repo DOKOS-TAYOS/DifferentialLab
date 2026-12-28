@@ -16,7 +16,9 @@ create the environment yourself before installing the package.
 
 These scripts are intended for users who do not already have the repository.
 They clone the project and run setup. On Linux, they also add an application-menu
-launcher and a Desktop launcher when the XDG Desktop directory exists.
+launcher and a Desktop launcher when the configured XDG Desktop directory
+exists and is enabled. The application-menu launcher is still available when
+the Desktop directory is disabled.
 
 Windows:
 
@@ -46,8 +48,9 @@ Linux/macOS:
 
 The setup and run scripts use `.venv` directly, so manual activation is not
 required. You can still activate it for manual development commands. Using
-`./bin/run.sh` or `.venv/bin/differential-lab` also avoids import and dependency
-mismatches caused by running with the system Python.
+`./bin/run.sh` also avoids import and dependency
+mismatches caused by running with the system Python. On Linux/macOS, setup
+also runs `pip check` inside `.venv` and stops on declared dependency conflicts.
 
 For development work, install the development extras:
 
@@ -157,3 +160,6 @@ Open `docs/_build/html/index.html`.
   - Run `bin\run.bat --dev` to see the error in the terminal.
 - Linux/macOS background mode starts but no window appears:
   - Run `./bin/run.sh --dev`, or inspect `logs/run.log`.
+- Linux Desktop icon missing, or an import/dependency error:
+  - See [FAQ and Troubleshooting](faq.md) for the application-menu launcher and
+    environment-specific diagnostics.

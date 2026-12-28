@@ -141,8 +141,16 @@ echo "[4/7] Upgrading pip..."
 "$VENV_PYTHON" -m pip install --upgrade pip
 
 echo ""
-echo "[6/7] Installing dependencies..."
+echo "[5/7] Installing dependencies..."
 "$VENV_PYTHON" -m pip install -e "$INSTALL_TARGET"
+
+echo ""
+echo "[6/7] Checking installed dependencies..."
+if ! "$VENV_PYTHON" -m pip check; then
+    echo "ERROR: Dependency check failed in the project virtual environment."
+    echo "Review the errors above and rerun bin/setup.sh after resolving them."
+    exit 1
+fi
 
 echo ""
 echo "[7/7] Setting up environment file..."
